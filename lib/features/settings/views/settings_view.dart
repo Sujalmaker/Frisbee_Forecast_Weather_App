@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../view_models/settings_view_model.dart';
 
+import 'advanced_settings_view.dart';
+import 'common.dart';
+
 enum TemperatureUnit {
-  celcius,
+  celsius,
   farenheit,
   kelvin
 }
@@ -13,16 +16,31 @@ enum SpeedUnit {
   kmph,
 }
 
-class SettingsView extends StatefulWidget {
+class SettingsView extends StatelessWidget {
   const SettingsView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Navigator(
+      onGenerateRoute: (settings) {
+        return MaterialPageRoute(builder: (context) {
+          return const BasicSettings();
+        });
+      },
+    );
+  }
+}
+
+class BasicSettings extends StatefulWidget {
+  const BasicSettings({super.key});
 
   @override
   State<StatefulWidget> createState() => _SettingsState();
 }
 
-class _SettingsState extends State<SettingsView> {
+class _SettingsState extends State<BasicSettings> {
 
-  TemperatureUnit temperatureUnit = .celcius;
+  TemperatureUnit temperatureUnit = .celsius;
   SpeedUnit speedUnit = .mph;
 
   bool sendEventNotifications = true;
@@ -34,18 +52,6 @@ class _SettingsState extends State<SettingsView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    // TODO: move these into app_theme?
-    final headingStyle = TextStyle(
-      color: Colors.white,
-      fontSize: 64,
-      fontWeight: FontWeight(900),
-    );
-    final subheadingStyle = TextStyle(
-      color: Colors.white,
-      fontSize: 20,
-      fontWeight: FontWeight(900)
-    );
-
     return Scaffold(
       backgroundColor: const Color(0xFF222222),
       body: Padding(
@@ -54,11 +60,11 @@ class _SettingsState extends State<SettingsView> {
           children: [
             Text("Settings", style: headingStyle),
             Text("Units", style: subheadingStyle),
-            _SettingsContainerWidget(
+            SettingsContainerWidget(
               text: "Temperature",
-              control: _SettingsDropdownWidget<TemperatureUnit>(
+              control: SettingsDropdownWidget<TemperatureUnit>(
                 entries: [
-                  DropdownMenuEntry(value: .celcius, label: "°C"),
+                  DropdownMenuEntry(value: .celsius, label: "°C"),
                   DropdownMenuEntry(value: .farenheit, label: "°F"),
                   DropdownMenuEntry(value: .kelvin, label: "K")
                 ],
@@ -71,9 +77,9 @@ class _SettingsState extends State<SettingsView> {
                 }
               ) 
             ),
-            _SettingsContainerWidget(
+            SettingsContainerWidget(
               text: "Speed",
-              control: _SettingsDropdownWidget<SpeedUnit>(
+              control: SettingsDropdownWidget<SpeedUnit>(
                 entries: [
                   DropdownMenuEntry(value: .mph, label: "mph"),
                   DropdownMenuEntry(value: .kmph, label: "kmph"),
@@ -91,9 +97,9 @@ class _SettingsState extends State<SettingsView> {
 
             // Notifications
             Text("Notifications", style: subheadingStyle),
-            _SettingsContainerWidget(
+            SettingsContainerWidget(
               text: "Upcoming events",
-              control: _SettingsSwitchWidget(
+              control: SettingsSwitchWidget(
                 value: sendEventNotifications,
                 onChanged: (value) {
                   setState(() {
@@ -102,9 +108,9 @@ class _SettingsState extends State<SettingsView> {
                 }
               )
             ),
-            _SettingsContainerWidget(
+            SettingsContainerWidget(
               text: "Forecasts",
-              control: _SettingsSwitchWidget(
+              control: SettingsSwitchWidget(
                 value: sendForecastNotifications,
                 onChanged: (value) {
                   setState(() {
@@ -117,9 +123,9 @@ class _SettingsState extends State<SettingsView> {
 
             // Home widgets
             Text("Home widgets", style: subheadingStyle),
-            _SettingsContainerWidget(
+            SettingsContainerWidget(
               text: "Pollen count",
-              control: _SettingsSwitchWidget(
+              control: SettingsSwitchWidget(
                 value: enablePollenWidget,
                 onChanged: (value) {
                   setState(() {
@@ -128,9 +134,9 @@ class _SettingsState extends State<SettingsView> {
                 }
               )
             ),
-            _SettingsContainerWidget(
+            SettingsContainerWidget(
               text: "UV",
-              control: _SettingsSwitchWidget(
+              control: SettingsSwitchWidget(
                 value: enableUVWidget,
                 onChanged: (value) {
                   setState(() {
@@ -149,112 +155,6 @@ class _SettingsState extends State<SettingsView> {
   }
 }
 
-class _SettingsContainerWidget extends StatelessWidget {
-  const _SettingsContainerWidget({
-    required this.text,
-    required this.control,
-    }
-  );
-
-  // Text label (left)
-  final String text;
-  // Control widget (right)
-  final Widget control;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.symmetric(vertical: 4.0, horizontal: 0.0),
-      color: const Color(0xFF403A3A),
-      child: SizedBox(
-        height: 54,
-        child: Padding(
-          padding: EdgeInsetsGeometry.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: .spaceBetween,
-            children: [
-              Text(
-                text,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.white
-                )),
-              control
-            ],
-          )
-        )
-      )
-    );
-  }
-}
-
-/// Dropdown widget for settings page
-/// Provide a list of entries: the first one will be the default 
-class _SettingsDropdownWidget<T> extends StatelessWidget {
-  const _SettingsDropdownWidget({
-    required this.entries,
-    this.onSelected
-  });
-
-  final List<DropdownMenuEntry<T>> entries;
-  final ValueChanged<T?>? onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return DropdownMenu<T>(
-      initialSelection: entries.first.value,
-      enableSearch: false,
-      requestFocusOnTap: false,
-      width: 122,
-      textStyle: TextStyle(
-        color: Colors.white,
-        fontSize: 16,
-        fontWeight: FontWeight(500)
-      ),
-      trailingIcon: Icon(
-        Icons.arrow_drop_down,
-        color: Colors.white
-      ),
-      selectedTrailingIcon: Icon(
-        Icons.arrow_drop_up,
-        color: Colors.white,
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        constraints: BoxConstraints.tight(Size.fromHeight(40)),
-        filled: true,
-        fillColor: Color(0xFFF5AAB1),
-        contentPadding: EdgeInsets.symmetric(horizontal: 4),
-        hintStyle: TextStyle(color: Colors.white),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide.none
-        ),
-      ),
-      dropdownMenuEntries: entries,
-      onSelected: onSelected,
-    );
-  }
-}
-
-class _SettingsSwitchWidget extends StatelessWidget {
-  const _SettingsSwitchWidget({
-    required this.value,
-    required this.onChanged,
-  });
-
-  final ValueChanged<bool> onChanged;
-  final bool value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Switch(
-      activeThumbColor: Color(0xFFFFFFFF),
-      activeTrackColor: Color(0xFFF5AAB1),
-      value: value,
-      onChanged: onChanged
-    );
-  }
-}
 
 class _SettingsAdvancedButtonWidget extends StatelessWidget {
   @override
@@ -283,9 +183,36 @@ class _SettingsAdvancedButtonWidget extends StatelessWidget {
           )
         ),
         onTap: () {
-          
+          Navigator.push(
+            context,
+            SlideRightRoute(
+              page: AdvancedSettingsView()
+            )
+          );
         },
       )
     );
   }
+}
+
+class SlideRightRoute extends PageRouteBuilder {
+  final Widget page;
+
+  SlideRightRoute({required this.page})
+      : super(
+          pageBuilder: (context, animation, secondaryAnimation) => page,
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            const begin = Offset(1.0, 0.0);
+            const end = Offset.zero;
+            const curve = Curves.easeInOut;
+
+            var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+            var offsetAnimation = animation.drive(tween);
+
+            return SlideTransition(
+              position: offsetAnimation,
+              child: child,
+            );
+          },
+        );
 }
