@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../models/settings_state.dart';
+
 // TODO: move these into app_theme?
 final headingStyle = TextStyle(
   color: Colors.white,
@@ -132,16 +134,10 @@ class SettingsSwitchWidget extends StatelessWidget {
   }
 }
 
-enum FrisbeeScoreSliderWeight {
-  disabled,
-  low,
-  medium,
-  high
-}
-
 class SettingsSliderWidget extends StatelessWidget {
-  const SettingsSliderWidget({this.onChanged, super.key});
+  const SettingsSliderWidget({required this.value, this.onChanged, super.key});
 
+  final double value;
   final void Function(double)? onChanged;
 
   @override
@@ -149,10 +145,11 @@ class SettingsSliderWidget extends StatelessWidget {
     return SizedBox(
       width: 200,
       child: Slider(
-        value: 0,
+        value: value,
         min: 0,
-        divisions: FrisbeeScoreSliderWeight.values.length - 1,
-        max: FrisbeeScoreSliderWeight.values.length - 1,
+        // divisions: FrisbeeScoreSliderWeight.values.length - 1,
+        // max: FrisbeeScoreSliderWeight.values.length - 1,
+        max: 100,
         showValueIndicator: ShowValueIndicator.alwaysVisible,
         thumbColor: Color(0xFFF5AAB1),
         inactiveColor: Colors.white,

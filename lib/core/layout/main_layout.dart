@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../features/calendar/views/calendar_view.dart';
 import '../../features/home/views/home_view.dart';
 import '../../features/map/views/map_view.dart';
 import '../../features/settings/views/settings_view.dart';
+import '../../features/settings/view_models/settings_view_model.dart';
 
 class MainLayout extends StatefulWidget {
   const MainLayout({super.key});
@@ -47,18 +49,21 @@ class _MainLayoutState extends State<MainLayout> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _pages),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: NavigationBar(
-            selectedIndex: _currentIndex,
-            destinations: _destinations,
-            onDestinationSelected: (index) {
-              setState(() => _currentIndex = index);
-            },
+    return ChangeNotifierProvider(
+      create: (context) => SettingsViewModel(),
+      child: Scaffold(
+        body: IndexedStack(index: _currentIndex, children: _pages),
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: NavigationBar(
+              selectedIndex: _currentIndex,
+              destinations: _destinations,
+              onDestinationSelected: (index) {
+                setState(() => _currentIndex = index);
+              },
+            ),
           ),
         ),
       ),

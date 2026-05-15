@@ -1,20 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../models/settings_state.dart';
 import '../view_models/settings_view_model.dart';
 
 import 'advanced_settings_view.dart';
 import 'common.dart';
 
-enum TemperatureUnit {
-  celsius,
-  farenheit,
-  kelvin
-}
-
-enum SpeedUnit {
-  mph,
-  kmph,
-}
 
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key});
@@ -31,26 +23,13 @@ class SettingsView extends StatelessWidget {
   }
 }
 
-class BasicSettings extends StatefulWidget {
+class BasicSettings extends StatelessWidget {
   const BasicSettings({super.key});
 
   @override
-  State<StatefulWidget> createState() => _SettingsState();
-}
-
-class _SettingsState extends State<BasicSettings> {
-
-  TemperatureUnit temperatureUnit = .celsius;
-  SpeedUnit speedUnit = .mph;
-
-  bool sendEventNotifications = true;
-  bool sendForecastNotifications = false;
-  bool enablePollenWidget = false;
-  bool enableUVWidget = true;
-
-  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final viewModel = context.watch<SettingsViewModel>();
+    final state = viewModel.state;
 
     return Scaffold(
       backgroundColor: const Color(0xFF222222),
@@ -69,11 +48,7 @@ class _SettingsState extends State<BasicSettings> {
                   DropdownMenuEntry(value: .kelvin, label: "K")
                 ],
                 onSelected: (value) {
-                  if (value != null) {
-                    setState(() {
-                      temperatureUnit = value;
-                    });
-                  }
+                  if (value != null) viewModel.updateTemperatureUnit(value);
                 }
               ) 
             ),
@@ -85,11 +60,7 @@ class _SettingsState extends State<BasicSettings> {
                   DropdownMenuEntry(value: .kmph, label: "kmph"),
                 ],
                 onSelected: (value) {
-                  if (value != null) {
-                    setState(() {
-                      speedUnit = value;
-                    });
-                  }
+                  if (value != null) viewModel.updateSpeedUnit(value);
                 }
               ) 
             ),
@@ -100,23 +71,15 @@ class _SettingsState extends State<BasicSettings> {
             SettingsContainerWidget(
               text: "Upcoming events",
               control: SettingsSwitchWidget(
-                value: sendEventNotifications,
-                onChanged: (value) {
-                  setState(() {
-                    sendEventNotifications = value;
-                  });
-                }
+                value: state.sendEventNotifications,
+                onChanged: viewModel.toggleEventNotifications
               )
             ),
             SettingsContainerWidget(
               text: "Forecasts",
               control: SettingsSwitchWidget(
-                value: sendForecastNotifications,
-                onChanged: (value) {
-                  setState(() {
-                    sendForecastNotifications = value;
-                  });
-                }
+                value: state.sendForecastNotifications,
+                onChanged: viewModel.toggleForecastNotifications
               )
             ),
             Divider(color: Color(0xFFF5AAB1)),
@@ -126,27 +89,18 @@ class _SettingsState extends State<BasicSettings> {
             SettingsContainerWidget(
               text: "Pollen count",
               control: SettingsSwitchWidget(
-                value: enablePollenWidget,
-                onChanged: (value) {
-                  setState(() {
-                    enablePollenWidget = value;
-                  });
-                }
+                value: state.enablePollenWidget,
+                onChanged: viewModel.togglePollenWidget
               )
             ),
             SettingsContainerWidget(
               text: "UV index",
               control: SettingsSwitchWidget(
-                value: enableUVWidget,
-                onChanged: (value) {
-                  setState(() {
-                    enableUVWidget = value;
-                  });
-                }
+                value: state.enableUVWidget,
+                onChanged: viewModel.toggleUVWidget
               )
             ),
             Divider(color: Color(0xFFF5AAB1)),
-
             _SettingsAdvancedButtonWidget()
           ]
         )
