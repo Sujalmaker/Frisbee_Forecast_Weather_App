@@ -133,28 +133,3 @@ class SettingsSwitchWidget extends StatelessWidget {
     );
   }
 }
-
-class SettingsSliderWidget extends StatelessWidget {
-  const SettingsSliderWidget({required this.value, this.onChanged, super.key});
-
-  final double value;
-  final void Function(double)? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 200,
-      child: Slider(
-        value: value,
-        min: 0,
-        // divisions: FrisbeeScoreSliderWeight.values.length - 1,
-        // max: FrisbeeScoreSliderWeight.values.length - 1,
-        max: 100,
-        showValueIndicator: ShowValueIndicator.alwaysVisible,
-        thumbColor: Color(0xFFF5AAB1),
-        inactiveColor: Colors.white,
-        onChanged: onChanged,
-      ),
-    );
-  }
-}
