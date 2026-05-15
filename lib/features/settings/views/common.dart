@@ -131,3 +131,33 @@ class SettingsSwitchWidget extends StatelessWidget {
     );
   }
 }
+
+enum FrisbeeScoreSliderWeight {
+  disabled,
+  low,
+  medium,
+  high
+}
+
+class SettingsSliderWidget extends StatelessWidget {
+  const SettingsSliderWidget({this.onChanged, super.key});
+
+  final void Function(double)? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 200,
+      child: Slider(
+        value: 0,
+        min: 0,
+        divisions: FrisbeeScoreSliderWeight.values.length - 1,
+        max: FrisbeeScoreSliderWeight.values.length - 1,
+        showValueIndicator: ShowValueIndicator.alwaysVisible,
+        thumbColor: Color(0xFFF5AAB1),
+        inactiveColor: Colors.white,
+        onChanged: onChanged,
+      ),
+    );
+  }
+}

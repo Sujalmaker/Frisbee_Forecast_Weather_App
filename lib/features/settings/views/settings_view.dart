@@ -135,7 +135,7 @@ class _SettingsState extends State<BasicSettings> {
               )
             ),
             SettingsContainerWidget(
-              text: "UV",
+              text: "UV index",
               control: SettingsSwitchWidget(
                 value: enableUVWidget,
                 onChanged: (value) {
