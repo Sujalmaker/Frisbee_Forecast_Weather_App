@@ -10,9 +10,9 @@ class AdvancedSettingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     final viewModel = context.watch<SettingsViewModel>();
     final state = viewModel.state;
+    final theme = Theme.of(context);
 
     return Scaffold(
       backgroundColor: const Color(0xFF222222),
@@ -30,11 +30,7 @@ class AdvancedSettingsView extends StatelessWidget {
                 ),
                 Text(
                   "Advanced",
-                  style: TextStyle(
-                    fontSize: 36,
-                    fontWeight: FontWeight(900),
-                    color: Colors.white
-                  ),  
+                  style: theme.textTheme.displaySmall,  
                 )
               ]
             ),
@@ -42,7 +38,7 @@ class AdvancedSettingsView extends StatelessWidget {
             Row(
               spacing: 8,
               children: [
-                Text("Frisbee Score", style: subheadingStyle),
+                Text("Frisbee Score", style: theme.textTheme.titleLarge),
                 Tooltip(
                   message: "Frisbee score is calculated by [TODO]",
                   triggerMode: TooltipTriggerMode.tap,
@@ -71,7 +67,7 @@ class AdvancedSettingsView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10)
                   )
                 ),
-                child: Text("Reset to default", style: TextStyle(fontSize: 16, color: Colors.white))
+                child: Text("Reset to default", style: theme.textTheme.bodyLarge)
               ),
             ),
             SizedBox(height: 8),

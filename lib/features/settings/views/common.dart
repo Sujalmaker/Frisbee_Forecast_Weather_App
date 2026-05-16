@@ -1,19 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../models/settings_state.dart';
 
-// TODO: move these into app_theme?
-final headingStyle = TextStyle(
-  color: Colors.white,
-  fontSize: 64,
-  fontWeight: FontWeight(900),
-);
-
-final subheadingStyle = TextStyle(
-  color: Colors.white,
-  fontSize: 20,
-  fontWeight: FontWeight(900)
-);
 
 
 class SettingsDivider extends StatelessWidget {
@@ -39,6 +28,7 @@ class SettingsContainerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.symmetric(vertical: 4.0, horizontal: 0.0),
       color: const Color(0xFF403A3A),
@@ -51,10 +41,8 @@ class SettingsContainerWidget extends StatelessWidget {
             children: [
               Text(
                 text,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.white
-                )),
+                style: theme.textTheme.bodyLarge,
+              ),
               control
             ],
           )
@@ -83,11 +71,6 @@ class SettingsDropdownWidget<T> extends StatelessWidget {
       enableSearch: false,
       requestFocusOnTap: false,
       width: 122,
-      textStyle: TextStyle(
-        color: Colors.white,
-        fontSize: 16,
-        fontWeight: FontWeight(500)
-      ),
       trailingIcon: Icon(
         Icons.arrow_drop_down,
         color: Colors.white
