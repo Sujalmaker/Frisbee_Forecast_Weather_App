@@ -34,7 +34,7 @@ class AdvancedSettingsView extends StatelessWidget {
                 )
               ]
             ),
-            Divider(color: Color(0xFFF5AAB1)),
+            SettingsDivider(),
             Row(
               spacing: 8,
               children: [
@@ -74,7 +74,6 @@ class AdvancedSettingsView extends StatelessWidget {
             SettingsContainerWidget(
               text: "Temperature",
               control: _ScoreSliderWidget(
-                key: ValueKey("temperature_slider"), // need to assign value keys here for some reason; otherwise sliders sometimes sync up
                 value: state.temperatureWeight,
                 onChanged: viewModel.updateScoreTemperatureWeight,
               )
@@ -82,7 +81,6 @@ class AdvancedSettingsView extends StatelessWidget {
             SettingsContainerWidget(
               text: "Wind speed",
               control: _ScoreSliderWidget(
-                key: ValueKey("windspeed_slider"),
                 value: state.windspeedWeight,
                 onChanged: viewModel.updateScoreWindspeedWeight
               )
@@ -90,7 +88,6 @@ class AdvancedSettingsView extends StatelessWidget {
             SettingsContainerWidget(
               text: "Precipitation",
               control: _ScoreSliderWidget(
-                key: ValueKey("precipitation_slider"),
                 value: state.precipitationWeight,
                 onChanged: viewModel.updateScorePrecipitationWeight
               )
@@ -98,7 +95,6 @@ class AdvancedSettingsView extends StatelessWidget {
             SettingsContainerWidget(
               text: "UV index",
               control: _ScoreSliderWidget(
-                key: ValueKey("uv_slider"),
                 value: state.uvWeight,
                 onChanged: viewModel.updateScoreUVWeight
               )
@@ -106,7 +102,6 @@ class AdvancedSettingsView extends StatelessWidget {
             SettingsContainerWidget(
               text: "Pollen count",
               control: _ScoreSliderWidget(
-                key: ValueKey("pollen_slider"),
                 value: state.pollenWeight,
                 onChanged: viewModel.updateScorePollenWeight
               )

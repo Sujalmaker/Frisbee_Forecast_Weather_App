@@ -67,6 +67,7 @@ class BasicSettings extends StatelessWidget {
         child: ListView(
           children: [
             Text("Settings", style: theme.textTheme.displayLarge),
+            SettingsDivider(),
             Text("Units", style: theme.textTheme.titleLarge),
             SettingsContainerWidget(
               text: "Temperature",
@@ -93,7 +94,7 @@ class BasicSettings extends StatelessWidget {
                 }
               ) 
             ),
-            Divider(color: Color(0xFFF5AAB1)),
+            SettingsDivider(),
     
             // Notifications
             Text("Notifications", style: theme.textTheme.titleLarge),
@@ -111,7 +112,7 @@ class BasicSettings extends StatelessWidget {
                 onChanged: viewModel.toggleForecastNotifications
               )
             ),
-            Divider(color: Color(0xFFF5AAB1)),
+            SettingsDivider(),
     
             // Home widgets
             Text("Home widgets", style: theme.textTheme.titleLarge),
@@ -129,7 +130,7 @@ class BasicSettings extends StatelessWidget {
                 onChanged: viewModel.toggleUVWidget
               )
             ),
-            Divider(color: Color(0xFFF5AAB1)),
+            SettingsDivider(),
             _SettingsAdvancedButtonWidget()
           ]
         )

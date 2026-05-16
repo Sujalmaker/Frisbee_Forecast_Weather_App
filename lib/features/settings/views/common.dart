@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-
-import '../models/settings_state.dart';
-
-
 
 class SettingsDivider extends StatelessWidget {
   const SettingsDivider({super.key});
 
-  @override Widget build(BuildContext context) {
-    return Divider(color: Color(0xFFF5AAB1));
+  @override Widget build(BuildContext context){
+      return Divider(
+        color: Color(0xFFF5AAB1)  ,
+        height: 24,
+      );
   }
 }
 
