@@ -24,13 +24,22 @@ class _MainLayoutState extends State<MainLayout> {
   int _currentIndex = 0;
 
   final CalendarViewModel _calendarViewModel = CalendarViewModel();
+  late final List<Widget> _pages;
 
-  late final _pages = <Widget>[
-    HomeView(),
-    MapView(),
-    CalendarView(viewModel: _calendarViewModel),
-    SettingsView(),
-  ];
+  void initState() {
+    super.initState();
+    
+    // 2. Initialize the list here where it safely has access to everything
+    _pages = [
+      HomeView(settingsService: widget.settingsService),
+      MapView(settingsService: widget.settingsService),
+      CalendarView(
+        viewModel: _calendarViewModel,
+        settingsService: widget.settingsService, // Passing it down to CalendarView if needed!
+      ),
+      SettingsView(settingsService: widget.settingsService),
+    ];
+  }
 
   static const _destinations = <NavigationDestination>[
     NavigationDestination(
@@ -60,7 +69,7 @@ class _MainLayoutState extends State<MainLayout> {
     final pages = <Widget>[
       HomeView(settingsService: widget.settingsService),
       MapView(settingsService: widget.settingsService),
-      CalendarView(settingsService: widget.settingsService),
+      CalendarView(viewModel: _calendarViewModel,settingsService: widget.settingsService),
       SettingsView(settingsService: widget.settingsService),
     ];
 

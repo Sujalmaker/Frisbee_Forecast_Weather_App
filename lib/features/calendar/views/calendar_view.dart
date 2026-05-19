@@ -107,5 +107,8 @@ class CalendarView extends StatelessWidget {
                 ), // Column
               ), // Padding
             ); // Center
-  }
-}
+          }
+        );
+      }
+  );
+}}
