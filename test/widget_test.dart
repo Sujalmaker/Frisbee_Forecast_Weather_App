@@ -8,10 +8,11 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:frisbee_forecast/core/app.dart';
+import 'package:frisbee_forecast/features/settings/services/settings_service.dart';
 
 void main() {
   testWidgets('renders navigation shell', (WidgetTester tester) async {
-    await tester.pumpWidget(const FrisbeeApp());
+    await tester.pumpWidget(FrisbeeApp(settingsService: SettingsService()));
 
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Map'), findsOneWidget);
