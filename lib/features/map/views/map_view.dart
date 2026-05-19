@@ -33,11 +33,43 @@ class _MapViewState extends State<MapView> {
     );
   }
 
+  void _openFieldMenu(BuildContext ctx) {
+    final fields = _viewModel.state.fields;
+    showModalBottomSheet<PlayingField>(
+      context: ctx,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF191C22),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _FieldSheet(fields: fields),
+    ).then((field) {
+      if (field != null) {
+        _viewModel.selectField(field.id);
+        _mapController.move(LatLng(field.lat, field.lng), 15.5);
+      }
+    });
+  }
+
+  void _openMetricMenu(BuildContext ctx) {
+    final current = _viewModel.state.metric;
+    showModalBottomSheet<MapMetric>(
+      context: ctx,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF191C22),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _MetricSheet(current: current),
+    ).then((metric) {
+      if (metric != null) _viewModel.setMetric(metric);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final bottomPad = MediaQuery.of(context).padding.bottom;
-    final topPad = MediaQuery.of(context).padding.top;
-
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) {
@@ -46,14 +78,20 @@ class _MapViewState extends State<MapView> {
 
         return Stack(
           children: [
-            // ── Map ─────────────────────────────────────────────────────────
+            // ── Map — plain coloured OSM tiles, no filter ────────────────────
             FlutterMap(
               mapController: _mapController,
               options: MapOptions(
                 initialCenter: const LatLng(52.207, 0.116),
                 initialZoom: 14.2,
-                minZoom: 10.0,
+                minZoom: 12.0,
                 maxZoom: 18.0,
+                cameraConstraint: CameraConstraint.containCenter(
+                  bounds: LatLngBounds(
+                    const LatLng(52.14, 0.03),
+                    const LatLng(52.30, 0.23),
+                  ),
+                ),
                 onTap: (tapPos, latLng) => _viewModel.selectField(null),
               ),
               children: [
@@ -61,9 +99,7 @@ class _MapViewState extends State<MapView> {
                   urlTemplate:
                       'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.example.frisbee_forecast',
-                  tileBuilder: _darkTileBuilder,
                 ),
-                // Field area overlays
                 CircleLayer(
                   circles: state.fields.map((field) {
                     final isSelected = field.id == state.selectedFieldId;
@@ -72,25 +108,22 @@ class _MapViewState extends State<MapView> {
                       radius: field.radiusMeters,
                       useRadiusInMeter: true,
                       color: isSelected
-                          ? const Color(0xFFFF8A3D).withValues(alpha: 0.22)
-                          : _scoreColor(field.frisbeeScore)
-                              .withValues(alpha: 0.10),
+                          ? const Color(0xFFFF8A3D).withValues(alpha: 0.25)
+                          : const Color(0xFFFF8A3D).withValues(alpha: 0.10),
                       borderColor: isSelected
-                          ? const Color(0xFFFF8A3D).withValues(alpha: 0.85)
-                          : _scoreColor(field.frisbeeScore)
-                              .withValues(alpha: 0.45),
+                          ? const Color(0xFFFF8A3D).withValues(alpha: 0.90)
+                          : const Color(0xFFFF8A3D).withValues(alpha: 0.45),
                       borderStrokeWidth: isSelected ? 2.5 : 1.5,
                     );
                   }).toList(),
                 ),
-                // Score badge markers
                 MarkerLayer(
                   markers: state.fields.map((field) {
                     final isSelected = field.id == state.selectedFieldId;
                     return Marker(
                       point: LatLng(field.lat, field.lng),
-                      width: isSelected ? 56 : 50,
-                      height: isSelected ? 56 : 50,
+                      width: isSelected ? 58 : 52,
+                      height: isSelected ? 58 : 52,
                       child: GestureDetector(
                         onTap: () {
                           if (state.selectedFieldId == field.id) {
@@ -103,8 +136,8 @@ class _MapViewState extends State<MapView> {
                             );
                           }
                         },
-                        child: _ScoreBadge(
-                          score: field.frisbeeScore,
+                        child: _Badge(
+                          label: field.metricText(state.metric),
                           selected: isSelected,
                         ),
                       ),
@@ -114,52 +147,59 @@ class _MapViewState extends State<MapView> {
               ],
             ),
 
-            // ── Top-left info panel ──────────────────────────────────────────
-            Positioned(
-              top: topPad + 12,
-              left: 12,
-              right: 80,
-              child: _InfoPanel(
-                selected: selected,
-                totalCount: state.fields.length,
-              ),
-            ),
-
-            // ── Top-right action buttons ─────────────────────────────────────
-            Positioned(
-              top: topPad + 12,
-              right: 12,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+            // ── Overlays (respects safe area) ────────────────────────────────
+            SafeArea(
+              child: Stack(
                 children: [
-                  _MapIconButton(
-                    icon: Icons.list_rounded,
-                    onTap: () {},
+                  // Top-left info panel — fixed 230 px
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: _InfoPanel(
+                      selected: selected,
+                      totalCount: state.fields.length,
+                      metric: state.metric,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  _MapIconButton(
-                    icon: Icons.layers_rounded,
-                    onTap: () {},
-                  ),
-                ],
-              ),
-            ),
 
-            // ── Zoom controls bottom-right (above nav bar) ───────────────────
-            Positioned(
-              right: 12,
-              bottom: bottomPad + 16,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _MapIconButton(
-                    icon: Icons.add_rounded,
-                    onTap: () => _zoom(1),
+                  // Top-right action buttons
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _MapIconButton(
+                          icon: Icons.list_rounded,
+                          onTap: () => _openFieldMenu(context),
+                        ),
+                        const SizedBox(height: 8),
+                        _MapIconButton(
+                          icon: Icons.layers_rounded,
+                          onTap: () => _openMetricMenu(context),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  _MapIconButton(
-                    icon: Icons.remove_rounded,
-                    onTap: () => _zoom(-1),
+
+                  // Zoom controls — bottom-right
+                  Positioned(
+                    right: 12,
+                    bottom: 16,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _MapIconButton(
+                          icon: Icons.add_rounded,
+                          onTap: () => _zoom(1),
+                        ),
+                        const SizedBox(height: 8),
+                        _MapIconButton(
+                          icon: Icons.remove_rounded,
+                          onTap: () => _zoom(-1),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -171,76 +211,48 @@ class _MapViewState extends State<MapView> {
   }
 }
 
-// ── Dark tile filter ─────────────────────────────────────────────────────────
+// ── Badge ────────────────────────────────────────────────────────────────────
 
-Widget _darkTileBuilder(
-  BuildContext context,
-  Widget tileWidget,
-  TileImage tile,
-) {
-  return ColorFiltered(
-    colorFilter: const ColorFilter.matrix(<double>[
-      0.30, 0.59, 0.11, 0, 0,
-      0.30, 0.59, 0.11, 0, 0,
-      0.30, 0.59, 0.11, 0, 0,
-      0,    0,    0,    1, 0,
-    ]),
-    child: ColorFiltered(
-      colorFilter: const ColorFilter.matrix(<double>[
-        -1,  0,  0, 0, 255,
-         0, -1,  0, 0, 255,
-         0,  0, -1, 0, 255,
-         0,  0,  0, 1, 0,
-      ]),
-      child: tileWidget,
-    ),
-  );
-}
+class _Badge extends StatelessWidget {
+  const _Badge({required this.label, required this.selected});
 
-Color _scoreColor(double score) {
-  if (score >= 8.0) return const Color(0xFF66BB6A);
-  if (score >= 6.5) return const Color(0xFFFF8A3D);
-  return const Color(0xFFEF5350);
-}
-
-// ── Score badge ──────────────────────────────────────────────────────────────
-
-class _ScoreBadge extends StatelessWidget {
-  const _ScoreBadge({required this.score, required this.selected});
-
-  final double score;
+  final String label;
   final bool selected;
 
   @override
   Widget build(BuildContext context) {
-    final bg = selected ? const Color(0xFFFF8A3D) : const Color(0xFF1C2028);
-    final border = selected
-        ? const Color(0xFFFFAD6A)
-        : Colors.white.withValues(alpha: 0.18);
-
     return Container(
       decoration: BoxDecoration(
-        color: bg,
+        color: selected ? const Color(0xFFFF8A3D) : const Color(0xFF1C2028),
         shape: BoxShape.circle,
-        border: Border.all(color: border, width: selected ? 2.5 : 1.5),
+        border: Border.all(
+          color: selected
+              ? const Color(0xFFFFAD6A)
+              : Colors.white.withValues(alpha: 0.25),
+          width: selected ? 2.5 : 1.5,
+        ),
         boxShadow: [
           BoxShadow(
             color: selected
                 ? const Color(0xFFFF8A3D).withValues(alpha: 0.45)
-                : Colors.black.withValues(alpha: 0.35),
+                : Colors.black.withValues(alpha: 0.4),
             blurRadius: selected ? 12 : 6,
             offset: const Offset(0, 2),
           ),
         ],
       ),
       alignment: Alignment.center,
-      child: Text(
-        score.toStringAsFixed(1),
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
+      padding: const EdgeInsets.all(4),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+          ),
         ),
       ),
     );
@@ -250,26 +262,47 @@ class _ScoreBadge extends StatelessWidget {
 // ── Info panel ───────────────────────────────────────────────────────────────
 
 class _InfoPanel extends StatelessWidget {
-  const _InfoPanel({required this.selected, required this.totalCount});
+  const _InfoPanel({
+    required this.selected,
+    required this.totalCount,
+    required this.metric,
+  });
 
   final PlayingField? selected;
   final int totalCount;
+  final MapMetric metric;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 200),
-      child: selected == null
-          ? _DefaultPanel(totalCount: totalCount, key: const ValueKey('default'))
-          : _FieldPanel(field: selected!, key: ValueKey(selected!.id)),
+    return SizedBox(
+      width: 230,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        child: selected == null
+            ? _DefaultPanel(
+                totalCount: totalCount,
+                metric: metric,
+                key: const ValueKey('default'),
+              )
+            : _FieldPanel(
+                field: selected!,
+                metric: metric,
+                key: ValueKey(selected!.id),
+              ),
+      ),
     );
   }
 }
 
 class _DefaultPanel extends StatelessWidget {
-  const _DefaultPanel({required this.totalCount, super.key});
+  const _DefaultPanel({
+    required this.totalCount,
+    required this.metric,
+    super.key,
+  });
 
   final int totalCount;
+  final MapMetric metric;
 
   @override
   Widget build(BuildContext context) {
@@ -303,7 +336,7 @@ class _DefaultPanel extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              'Showing frisbee score',
+              'Showing ${metric.label.toLowerCase()}',
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.6),
                 fontSize: 12,
@@ -317,9 +350,14 @@ class _DefaultPanel extends StatelessWidget {
 }
 
 class _FieldPanel extends StatelessWidget {
-  const _FieldPanel({required this.field, super.key});
+  const _FieldPanel({
+    required this.field,
+    required this.metric,
+    super.key,
+  });
 
   final PlayingField field;
+  final MapMetric metric;
 
   @override
   Widget build(BuildContext context) {
@@ -332,29 +370,34 @@ class _FieldPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  field.name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    height: 1.25,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    field.institution ?? (field.category == 'public' ? 'Public park' : 'University'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: _scoreColor(field.frisbeeScore),
+                  color: const Color(0xFFFF8A3D),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  field.frisbeeScore.toStringAsFixed(1),
+                  field.metricText(metric),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
-                    fontSize: 14,
+                    fontSize: 13,
                   ),
                 ),
               ),
@@ -362,11 +405,13 @@ class _FieldPanel extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(
-            field.categoryLabel,
+            field.name,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.55),
-              fontSize: 12,
+              fontSize: 11,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -382,13 +427,11 @@ class _PanelContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: const Color(0xFF191C22).withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.07),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.4),
@@ -423,11 +466,267 @@ class _MapIconButton extends StatelessWidget {
           height: 46,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+            border:
+                Border.all(color: Colors.white.withValues(alpha: 0.10)),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, color: Colors.white.withValues(alpha: 0.8), size: 22),
+          child: Icon(
+            icon,
+            color: Colors.white.withValues(alpha: 0.8),
+            size: 22,
+          ),
         ),
+      ),
+    );
+  }
+}
+
+// ── Field list bottom sheet ──────────────────────────────────────────────────
+
+class _FieldSheet extends StatefulWidget {
+  const _FieldSheet({required this.fields});
+
+  final List<PlayingField> fields;
+
+  @override
+  State<_FieldSheet> createState() => _FieldSheetState();
+}
+
+class _FieldSheetState extends State<_FieldSheet> {
+  String _query = '';
+
+  static const _categoryOrder = ['public', 'university', 'college'];
+
+  List<PlayingField> get _filtered {
+    final q = _query.trim().toLowerCase();
+    return widget.fields
+        .where((f) => q.isEmpty || f.name.toLowerCase().contains(q))
+        .toList()
+      ..sort((a, b) {
+        final ci = _categoryOrder
+            .indexOf(a.category)
+            .compareTo(_categoryOrder.indexOf(b.category));
+        return ci != 0 ? ci : a.name.compareTo(b.name);
+      });
+  }
+
+  String _categoryHeader(String category) {
+    switch (category) {
+      case 'public':
+        return 'PUBLIC PARKS & OPEN SPACES';
+      case 'university':
+        return 'UNIVERSITY GROUNDS';
+      case 'college':
+        return 'COLLEGE GROUNDS';
+      default:
+        return category.toUpperCase();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fields = _filtered;
+    final grouped = <String, List<PlayingField>>{};
+    for (final f in fields) {
+      grouped.putIfAbsent(f.category, () => []).add(f);
+    }
+    final sections = <Object>[];
+    for (final cat in _categoryOrder) {
+      final items = grouped[cat];
+      if (items != null && items.isNotEmpty) {
+        sections.add(cat);
+        sections.addAll(items);
+      }
+    }
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.75,
+      minChildSize: 0.4,
+      maxChildSize: 0.95,
+      builder: (context, scrollController) => Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: TextField(
+              autofocus: false,
+              onChanged: (v) => setState(() => _query = v),
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search_rounded,
+                    color: Colors.white54, size: 20),
+                hintText: 'Search fields…',
+                hintStyle: const TextStyle(color: Colors.white38),
+                filled: true,
+                fillColor: const Color(0xFF20242B),
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              controller: scrollController,
+              itemCount: sections.length,
+              itemBuilder: (context, i) {
+                final item = sections[i];
+                if (item is String) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                      _categoryHeader(item),
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.4),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  );
+                }
+                final field = item as PlayingField;
+                return ListTile(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                  title: Text(
+                    field.name,
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w500),
+                  ),
+                  subtitle: field.institution != null
+                      ? Text(
+                          field.institution!,
+                          style: const TextStyle(
+                              color: Colors.white38, fontSize: 12),
+                        )
+                      : null,
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF8A3D),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      field.frisbeeScore.toStringAsFixed(1),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(context, field),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Metric selector bottom sheet ─────────────────────────────────────────────
+
+class _MetricSheet extends StatelessWidget {
+  const _MetricSheet({required this.current});
+
+  final MapMetric current;
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.75,
+      minChildSize: 0.4,
+      maxChildSize: 0.95,
+      builder: (context, scrollController) => ListView(
+        controller: scrollController,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(
+              'Show on map',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ),
+          for (final metric in MapMetric.values)
+            _MetricTile(
+              metric: metric,
+              selected: metric == current,
+              onTap: () => Navigator.pop(context, metric),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
+    required this.metric,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final MapMetric metric;
+  final bool selected;
+  final VoidCallback onTap;
+
+  IconData get _icon {
+    switch (metric) {
+      case MapMetric.frisbeeScore:   return Icons.sports_outlined;
+      case MapMetric.precipitation:  return Icons.water_drop_outlined;
+      case MapMetric.windSpeed:      return Icons.air_outlined;
+      case MapMetric.temperature:    return Icons.thermostat_outlined;
+      case MapMetric.uvIndex:        return Icons.wb_sunny_outlined;
+      case MapMetric.pollen:         return Icons.grass_outlined;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      decoration: BoxDecoration(
+        color: selected
+            ? const Color(0xFFFF8A3D).withValues(alpha: 0.15)
+            : const Color(0xFF20242B),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: selected
+              ? const Color(0xFFFF8A3D).withValues(alpha: 0.6)
+              : Colors.white.withValues(alpha: 0.06),
+        ),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        leading: Icon(
+          _icon,
+          color: selected ? const Color(0xFFFF8A3D) : Colors.white54,
+        ),
+        title: Text(
+          metric.label,
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+        subtitle: Text(
+          metric.subtitle,
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 12),
+        ),
+        trailing: selected
+            ? const Icon(Icons.check_rounded, color: Color(0xFFFF8A3D))
+            : null,
       ),
     );
   }
