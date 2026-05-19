@@ -3,12 +3,18 @@ import 'package:flutter/material.dart';
 import '../../features/calendar/views/calendar_view.dart';
 import '../../features/home/views/home_view.dart';
 import '../../features/map/views/map_view.dart';
+import '../../features/settings/services/settings_service.dart';
 import '../../features/settings/views/settings_view.dart';
 
 import '../../features/calendar/view_models/calendar_view_model.dart';
 
 class MainLayout extends StatefulWidget {
-  const MainLayout({super.key});
+  const MainLayout({
+    required this.settingsService,
+    super.key,
+  });
+
+  final SettingsService settingsService;
 
   @override
   State<MainLayout> createState() => _MainLayoutState();
@@ -51,8 +57,15 @@ class _MainLayoutState extends State<MainLayout> {
 
   @override
   Widget build(BuildContext context) {
+    final pages = <Widget>[
+      HomeView(settingsService: widget.settingsService),
+      MapView(settingsService: widget.settingsService),
+      CalendarView(settingsService: widget.settingsService),
+      SettingsView(settingsService: widget.settingsService),
+    ];
+
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _pages),
+      body: IndexedStack(index: _currentIndex, children: pages),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: ClipRRect(

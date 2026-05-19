@@ -1,18 +1,32 @@
 import 'package:flutter/material.dart';
 
+import '../../settings/services/settings_service.dart';
 import '../view_models/home_view_model.dart';
 
 class HomeView extends StatelessWidget {
-  const HomeView({super.key});
+  const HomeView({
+    required this.settingsService,
+    super.key,
+  });
+
+  final SettingsService settingsService;
 
   @override
   Widget build(BuildContext context) {
     final summary = const HomeViewModel().summary;
 
-    return _FeatureScaffold(
-      icon: Icons.wb_sunny_outlined,
-      title: summary.headline,
-      subtitle: summary.subheadline,
+    return AnimatedBuilder(
+      animation: settingsService,
+      builder: (context, child) {
+        final state = settingsService.state;
+
+        return _FeatureScaffold(
+          icon: Icons.wb_sunny_outlined,
+          title: summary.headline,
+          subtitle:
+              '${summary.subheadline}\nUnits: ${state.temperatureUnit.name}, ${state.speedUnit.name}.',
+        );
+      },
     );
   }
 }
