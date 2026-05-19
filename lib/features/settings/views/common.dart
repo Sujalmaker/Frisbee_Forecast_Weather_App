@@ -37,9 +37,12 @@ class SettingsContainerWidget extends StatelessWidget {
           child: Row(
             mainAxisAlignment: .spaceBetween,
             children: [
-              Text(
-                text,
-                style: theme.textTheme.bodyLarge,
+              SizedBox(
+                width: 140,
+                child: Text(
+                  text,
+                  style: theme.textTheme.bodyLarge,
+                ),
               ),
               control
             ],

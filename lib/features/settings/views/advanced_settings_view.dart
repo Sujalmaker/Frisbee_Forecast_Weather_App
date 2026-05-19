@@ -121,20 +121,22 @@ class _ScoreSliderWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 200,
-      child: Slider(
-        value: value.index.toDouble(),
-        label: capitalise(value.name),
-        min: 0,
-        max: FrisbeeScoreSliderWeight.values.length - 1,
-        divisions: FrisbeeScoreSliderWeight.values.length - 1,
-        showValueIndicator: ShowValueIndicator.onDrag,
-        thumbColor: Color(0xFFF5AAB1),
-        inactiveColor: Colors.white,
-        activeColor: Color(0xFFF5AAB1),
-        onChanged: (v) => onChanged(FrisbeeScoreSliderWeight.values.elementAt(v.toInt())),
-        secondaryActiveColor: Colors.white,
+    return Flexible(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 200),
+        child: Slider(
+          value: value.index.toDouble(),
+          label: capitalise(value.name),
+          min: 0,
+          max: FrisbeeScoreSliderWeight.values.length - 1,
+          divisions: FrisbeeScoreSliderWeight.values.length - 1,
+          showValueIndicator: ShowValueIndicator.onDrag,
+          thumbColor: Color(0xFFF5AAB1),
+          inactiveColor: Colors.white,
+          activeColor: Color(0xFFF5AAB1),
+          onChanged: (v) => onChanged(FrisbeeScoreSliderWeight.values.elementAt(v.toInt())),
+          secondaryActiveColor: Colors.white,
+        ),
       ),
     );
   }
