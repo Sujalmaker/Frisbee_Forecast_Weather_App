@@ -1,5 +1,5 @@
 class CalendarState {
-  const CalendarState({required this.description});
+  const CalendarState({required this.events});
 
-  final String description;
+  final List<String> events;
 }

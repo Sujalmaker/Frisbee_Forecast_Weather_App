@@ -5,6 +5,8 @@ import '../../features/home/views/home_view.dart';
 import '../../features/map/views/map_view.dart';
 import '../../features/settings/views/settings_view.dart';
 
+import '../../features/calendar/view_models/calendar_view_model.dart';
+
 class MainLayout extends StatefulWidget {
   const MainLayout({super.key});
 
@@ -15,10 +17,12 @@ class MainLayout extends StatefulWidget {
 class _MainLayoutState extends State<MainLayout> {
   int _currentIndex = 0;
 
-  static const _pages = <Widget>[
+  final CalendarViewModel _calendarViewModel = CalendarViewModel();
+
+  late final _pages = <Widget>[
     HomeView(),
     MapView(),
-    CalendarView(),
+    CalendarView(viewModel: _calendarViewModel),
     SettingsView(),
   ];
 
