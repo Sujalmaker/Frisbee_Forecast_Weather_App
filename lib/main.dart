@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'core/app.dart';
+import 'features/settings/services/settings_service.dart';
 
-void main() {
-  runApp(const FrisbeeApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final settingsService = SettingsService();
+  await settingsService.load();
+
+  runApp(FrisbeeApp(settingsService: settingsService));
 }

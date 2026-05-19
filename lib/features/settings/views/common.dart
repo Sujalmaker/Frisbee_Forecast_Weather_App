@@ -55,17 +55,20 @@ class SettingsContainerWidget extends StatelessWidget {
 class SettingsDropdownWidget<T> extends StatelessWidget {
   const SettingsDropdownWidget({
     required this.entries,
+    required this.selectedValue,
     this.onSelected,
     super.key
   });
 
   final List<DropdownMenuEntry<T>> entries;
+  final T selectedValue;
   final ValueChanged<T?>? onSelected;
 
   @override
   Widget build(BuildContext context) {
     return DropdownMenu<T>(
-      initialSelection: entries.first.value,
+      key: ValueKey<T>(selectedValue),
+      initialSelection: selectedValue,
       enableSearch: false,
       requestFocusOnTap: false,
       width: 122,
