@@ -168,7 +168,7 @@ class CalendarView extends StatelessWidget {
             context,
             MaterialPageRoute(
               // Replace 'YourInputPageClassName' with the exact class name of your inputs screen view
-              builder: (context) => const YourInputPageClassName(), 
+              builder: (context) => const NewEventView(), 
             ),
           );
 
