@@ -163,27 +163,22 @@ class CalendarView extends StatelessWidget {
       // Put the floatingActionButton here in the bottom right.
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          // 🚀 Jump to your data input collection screen and await the completed event structure!
+          // Jump to your data input collection screen and await the completed event structure!
           final CalendarEvent? returnedEvent = await Navigator.push<CalendarEvent>(
             context,
             MaterialPageRoute(
-              // Put the page name that ezann is working on here
+              // Replace 'YourInputPageClassName' with the exact class name of your inputs screen view
               builder: (context) => const YourInputPageClassName(), 
             ),
           );
 
-          // 🚀 HERE IS WHERE WE CALL ADD EVENT!
-          viewModel.addEvent('Match Practice $nextNumber');
-
-          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const NewEventView(), 
-                            ),
-                          );
+          // If they didn't cancel out, push the rich bundle right into the state track pipeline
+          if (returnedEvent != null) {
+            viewModel.addEvent(returnedEvent);
+          }
         },
         child: const Icon(Icons.add),
-      ), // FloatingActionButton
+      ),
     ); // Scaffold
   }
 }
