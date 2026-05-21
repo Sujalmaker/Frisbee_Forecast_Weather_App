@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/services/weather_service.dart';
+import '../../features/calendar/view_models/calendar_view_model.dart';
 import '../../features/calendar/views/calendar_view.dart';
 import '../../features/home/views/home_view.dart';
 import '../../features/map/views/map_view.dart';
@@ -9,10 +11,7 @@ import '../../features/settings/views/settings_view.dart';
 import '../../features/calendar/view_models/calendar_view_model.dart';
 
 class MainLayout extends StatefulWidget {
-  const MainLayout({
-    required this.settingsService,
-    super.key,
-  });
+  const MainLayout({required this.settingsService, super.key});
 
   final SettingsService settingsService;
 
@@ -24,19 +23,23 @@ class _MainLayoutState extends State<MainLayout> {
   int _currentIndex = 0;
 
   final CalendarViewModel _calendarViewModel = CalendarViewModel();
+  final WeatherService _weatherService = WeatherService();
   late final List<Widget> _pages;
 
   @override
   void initState() {
     super.initState();
-    
-    // 2. Initialize the list here where it safely has access to everything
+
     _pages = [
       HomeView(settingsService: widget.settingsService),
-      MapView(settingsService: widget.settingsService),
+      MapView(
+        settingsService: widget.settingsService,
+        weatherService: _weatherService,
+      ),
       CalendarView(
         viewModel: _calendarViewModel,
-        settingsService: widget.settingsService, // Passing it down to CalendarView if needed!
+        settingsService: widget
+            .settingsService, // Passing it down to CalendarView if needed!
       ),
       SettingsView(settingsService: widget.settingsService),
     ];
@@ -69,8 +72,14 @@ class _MainLayoutState extends State<MainLayout> {
   Widget build(BuildContext context) {
     final pages = <Widget>[
       HomeView(settingsService: widget.settingsService),
-      MapView(settingsService: widget.settingsService),
-      CalendarView(viewModel: _calendarViewModel,settingsService: widget.settingsService),
+      MapView(
+        settingsService: widget.settingsService,
+        weatherService: _weatherService,
+      ),
+      CalendarView(
+        viewModel: _calendarViewModel,
+        settingsService: widget.settingsService,
+      ),
       SettingsView(settingsService: widget.settingsService),
     ];
 

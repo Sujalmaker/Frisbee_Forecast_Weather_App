@@ -8,23 +8,35 @@ enum MapMetric {
 
   String get label {
     switch (this) {
-      case frisbeeScore:   return 'Frisbee score';
-      case precipitation:  return 'Precipitation';
-      case windSpeed:      return 'Wind speed';
-      case temperature:    return 'Temperature';
-      case uvIndex:        return 'UV index';
-      case pollen:         return 'Pollen';
+      case frisbeeScore:
+        return 'Frisbee score';
+      case precipitation:
+        return 'Precipitation';
+      case windSpeed:
+        return 'Wind speed';
+      case temperature:
+        return 'Temperature';
+      case uvIndex:
+        return 'UV index';
+      case pollen:
+        return 'Pollen';
     }
   }
 
   String get subtitle {
     switch (this) {
-      case frisbeeScore:   return 'Overall playability rating';
-      case precipitation:  return 'Chance of rain';
-      case windSpeed:      return 'Wind speed in mph';
-      case temperature:    return 'Air temperature in °C';
-      case uvIndex:        return 'UV radiation level (0–11)';
-      case pollen:         return 'Pollen severity (0–5)';
+      case frisbeeScore:
+        return 'Overall playability rating';
+      case precipitation:
+        return 'Chance of rain';
+      case windSpeed:
+        return 'Wind speed in mph';
+      case temperature:
+        return 'Air temperature in °C';
+      case uvIndex:
+        return 'UV radiation level (0–11)';
+      case pollen:
+        return 'Pollen severity (0–5)';
     }
   }
 }
@@ -38,12 +50,13 @@ class PlayingField {
     required this.lat,
     required this.lng,
     required this.radiusMeters,
-    required this.frisbeeScore,
-    required this.precipitationPct,
-    required this.windSpeedMph,
-    required this.temperatureC,
-    required this.uvIndex,
-    required this.pollenIndex,
+    // Live weather — null until fetched
+    this.frisbeeScore,
+    this.precipitationPct,
+    this.windSpeedMph,
+    this.temperatureC,
+    this.uvIndex,
+    this.pollenIndex, // reserved for future pollen API integration
   });
 
   final String id;
@@ -54,28 +67,63 @@ class PlayingField {
   final double lng;
   final double radiusMeters;
 
-  // Weather / condition data (placeholder values — replace with live API)
-  final double frisbeeScore;
-  final double precipitationPct;
-  final double windSpeedMph;
-  final double temperatureC;
-  final double uvIndex;
-  final double pollenIndex;
+  // Live weather (null = loading)
+  final double? frisbeeScore;
+  final double? precipitationPct;
+  final double? windSpeedMph;
+  final double? temperatureC;
+  final double? uvIndex;
+  final double? pollenIndex;
+
+  bool get hasWeather => frisbeeScore != null;
+
+  PlayingField copyWithWeather({
+    double? frisbeeScore,
+    double? precipitationPct,
+    double? windSpeedMph,
+    double? temperatureC,
+    double? uvIndex,
+    double? pollenIndex,
+  }) {
+    return PlayingField(
+      id: id,
+      name: name,
+      category: category,
+      institution: institution,
+      lat: lat,
+      lng: lng,
+      radiusMeters: radiusMeters,
+      frisbeeScore: frisbeeScore ?? this.frisbeeScore,
+      precipitationPct: precipitationPct ?? this.precipitationPct,
+      windSpeedMph: windSpeedMph ?? this.windSpeedMph,
+      temperatureC: temperatureC ?? this.temperatureC,
+      uvIndex: uvIndex ?? this.uvIndex,
+      pollenIndex: pollenIndex ?? this.pollenIndex,
+    );
+  }
 
   String metricText(MapMetric metric) {
     switch (metric) {
       case MapMetric.frisbeeScore:
-        return frisbeeScore.toStringAsFixed(1);
+        return frisbeeScore?.toStringAsFixed(1) ?? '--';
       case MapMetric.precipitation:
-        return '${precipitationPct.toStringAsFixed(0)}%';
+        return precipitationPct != null
+            ? '${precipitationPct!.toStringAsFixed(0)}%'
+            : '--';
       case MapMetric.windSpeed:
-        return '${windSpeedMph.toStringAsFixed(0)}mph';
+        return windSpeedMph != null
+            ? '${windSpeedMph!.toStringAsFixed(0)}mph'
+            : '--';
       case MapMetric.temperature:
-        return '${temperatureC.toStringAsFixed(0)}°C';
+        return temperatureC != null
+            ? '${temperatureC!.toStringAsFixed(0)}°C'
+            : '--';
       case MapMetric.uvIndex:
-        return 'UV${uvIndex.toStringAsFixed(0)}';
+        return uvIndex != null ? 'UV${uvIndex!.toStringAsFixed(0)}' : '--';
       case MapMetric.pollen:
-        return 'P${pollenIndex.toStringAsFixed(0)}';
+        return pollenIndex != null
+            ? 'P${pollenIndex!.toStringAsFixed(0)}'
+            : '--';
     }
   }
 
@@ -100,14 +148,17 @@ class MapState {
     required this.fields,
     this.selectedFieldId,
     this.metric = MapMetric.frisbeeScore,
+    this.isLoading = false,
   });
 
   final List<PlayingField> fields;
   final String? selectedFieldId;
   final MapMetric metric;
 
-  PlayingField? get selectedField =>
-      selectedFieldId != null
-          ? fields.where((f) => f.id == selectedFieldId).firstOrNull
-          : null;
+  /// True while the initial weather fetch is in flight.
+  final bool isLoading;
+
+  PlayingField? get selectedField => selectedFieldId != null
+      ? fields.where((f) => f.id == selectedFieldId).firstOrNull
+      : null;
 }
