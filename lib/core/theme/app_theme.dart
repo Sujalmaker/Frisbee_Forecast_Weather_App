@@ -23,6 +23,7 @@ class AppTheme {
       brightness: Brightness.dark,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: _backgroundColor,
+      dividerColor: colorScheme.onSurfaceVariant,
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colorScheme.surface,
         indicatorColor: _seedColor.withValues(alpha: 0.20),
@@ -44,6 +45,23 @@ class AppTheme {
           );
         }),
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateColor.resolveWith((_) => Color(0xFFFFFFFF)),
+        trackColor: WidgetStateColor.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return selected ? _seedColor : colorScheme.surfaceContainerHigh;
+        }),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: _seedColor,
+        inactiveTrackColor: colorScheme.onSurfaceVariant,
+        thumbColor: colorScheme.onSurface,
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        inputDecorationTheme: InputDecorationTheme(
+          fillColor: _seedColor
+        ),
+      )
     );
   }
 }
