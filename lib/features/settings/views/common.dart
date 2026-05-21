@@ -4,10 +4,11 @@ class SettingsDivider extends StatelessWidget {
   const SettingsDivider({super.key});
 
   @override Widget build(BuildContext context){
-      return Divider(
-        color: Color(0xFFF5AAB1)  ,
-        height: 24,
-      );
+    final theme = Theme.of(context);
+    return Divider(
+      height: 24,
+      color: theme.dividerColor
+    );
   }
 }
 
@@ -29,7 +30,7 @@ class SettingsContainerWidget extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.symmetric(vertical: 4.0, horizontal: 0.0),
-      color: const Color(0xFF403A3A),
+      color: theme.colorScheme.surfaceContainer,
       child: SizedBox(
         height: 54,
         child: Padding(
@@ -69,6 +70,7 @@ class SettingsDropdownWidget<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return DropdownMenu<T>(
       key: ValueKey<T>(selectedValue),
       initialSelection: selectedValue,
@@ -83,10 +85,9 @@ class SettingsDropdownWidget<T> extends StatelessWidget {
         Icons.arrow_drop_up,
         color: Colors.white,
       ),
-      inputDecorationTheme: InputDecorationTheme(
+      inputDecorationTheme: theme.dropdownMenuTheme.inputDecorationTheme?.copyWith(
         constraints: BoxConstraints.tight(Size.fromHeight(40)),
         filled: true,
-        fillColor: Color(0xFFF5AAB1),
         contentPadding: EdgeInsets.symmetric(horizontal: 4),
         hintStyle: TextStyle(color: Colors.white),
         border: OutlineInputBorder(
@@ -96,27 +97,6 @@ class SettingsDropdownWidget<T> extends StatelessWidget {
       ),
       dropdownMenuEntries: entries,
       onSelected: onSelected,
-    );
-  }
-}
-
-class SettingsSwitchWidget extends StatelessWidget {
-  const SettingsSwitchWidget({
-    required this.value,
-    required this.onChanged,
-    super.key
-  });
-
-  final ValueChanged<bool> onChanged;
-  final bool value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Switch(
-      activeThumbColor: Color(0xFFFFFFFF),
-      activeTrackColor: Color(0xFFF5AAB1),
-      value: value,
-      onChanged: onChanged
     );
   }
 }

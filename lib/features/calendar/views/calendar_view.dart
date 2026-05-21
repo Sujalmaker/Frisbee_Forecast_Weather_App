@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../settings/services/settings_service.dart';
 import '../view_models/calendar_view_model.dart';
+import 'new_event_view.dart';
+
+
+import 'package:flutter/material.dart';
 import '../models/calendar_event.dart';
 
 class CalendarView extends StatelessWidget {
@@ -168,10 +172,15 @@ class CalendarView extends StatelessWidget {
             ),
           );
 
-          // If they didn't cancel out, push the rich bundle right into the state track pipeline
-          if (returnedEvent != null) {
-            viewModel.addEvent(returnedEvent);
-          }
+          // 🚀 HERE IS WHERE WE CALL ADD EVENT!
+          viewModel.addEvent('Match Practice $nextNumber');
+
+          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const NewEventView(), 
+                            ),
+                          );
         },
         child: const Icon(Icons.add),
       ), // FloatingActionButton

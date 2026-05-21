@@ -22,7 +22,6 @@ class AdvancedSettingsView extends StatelessWidget {
         final state = settingsService.state;
 
         return Scaffold(
-          backgroundColor: const Color(0xFF222222),
           body: Padding(
             padding: const EdgeInsets.fromLTRB(30, 110, 30, 15),
             child: ListView(
@@ -47,12 +46,16 @@ class AdvancedSettingsView extends StatelessWidget {
                   children: [
                     Text("Frisbee Score", style: theme.textTheme.titleLarge),
                     Tooltip(
-                      message: "Frisbee score is calculated by [TODO]",
+                      message: "Frisbee score is calculated by taking a weighted sum of the factors below",
                       triggerMode: TooltipTriggerMode.tap,
                       preferBelow: false,
                       child: Icon(Icons.help, color: Color(0x55FFFFFF), size: 16),
                     )
                   ]
+                ),
+                Text(
+                  "Move each slider to change how important it is in determining frisbee score",
+                  style: theme.textTheme.labelMedium
                 ),
                 SizedBox(height: 8),
                 Align(
@@ -62,7 +65,7 @@ class AdvancedSettingsView extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       fixedSize: Size(150, 40),
                       padding: EdgeInsets.symmetric(horizontal: 0.0),
-                      backgroundColor: Color(0xFF2C2C2C),
+                      backgroundColor: theme.colorScheme.surfaceContainer,
                       overlayColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)
@@ -137,11 +140,7 @@ class _ScoreSliderWidget extends StatelessWidget {
           max: FrisbeeScoreSliderWeight.values.length - 1,
           divisions: FrisbeeScoreSliderWeight.values.length - 1,
           showValueIndicator: ShowValueIndicator.onDrag,
-          thumbColor: Color(0xFFF5AAB1),
-          inactiveColor: Colors.white,
-          activeColor: Color(0xFFF5AAB1),
           onChanged: (v) => onChanged(FrisbeeScoreSliderWeight.values.elementAt(v.toInt())),
-          secondaryActiveColor: Colors.white,
         ),
       ),
     );
