@@ -42,6 +42,10 @@ class SettingsView extends StatelessWidget {
             fontSize: 16,
             fontWeight: FontWeight.normal
           ),
+          labelMedium: GoogleFonts.inter(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontSize: 14
+          )
         )
       ),
       child: Navigator(
@@ -73,7 +77,6 @@ class BasicSettings extends StatelessWidget {
         final state = settingsService.state;
 
         return Scaffold(
-          backgroundColor: const Color(0xFF222222),
           body: Padding(
             padding: const EdgeInsetsGeometry.fromLTRB(30, 80, 30, 15),
             child: ListView(
@@ -116,14 +119,14 @@ class BasicSettings extends StatelessWidget {
                 Text("Notifications", style: theme.textTheme.titleLarge),
                 SettingsContainerWidget(
                   text: "Upcoming events",
-                  control: SettingsSwitchWidget(
+                  control: Switch(
                     value: state.sendEventNotifications,
                     onChanged: settingsService.toggleEventNotifications,
                   ),
                 ),
                 SettingsContainerWidget(
                   text: "Forecasts",
-                  control: SettingsSwitchWidget(
+                  control: Switch(
                     value: state.sendForecastNotifications,
                     onChanged: settingsService.toggleForecastNotifications,
                   ),
@@ -132,14 +135,14 @@ class BasicSettings extends StatelessWidget {
                 Text("Home widgets", style: theme.textTheme.titleLarge),
                 SettingsContainerWidget(
                   text: "Pollen count",
-                  control: SettingsSwitchWidget(
+                  control: Switch(
                     value: state.enablePollenWidget,
                     onChanged: settingsService.togglePollenWidget,
                   ),
                 ),
                 SettingsContainerWidget(
                   text: "UV index",
-                  control: SettingsSwitchWidget(
+                  control: Switch(
                     value: state.enableUVWidget,
                     onChanged: settingsService.toggleUVWidget,
                   ),
@@ -168,7 +171,7 @@ class _SettingsAdvancedButtonWidget extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.symmetric(vertical: 4.0, horizontal: 0.0),
-      color: const Color(0xFF403A3A),
+      color: theme.colorScheme.surfaceContainer,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         child: SizedBox(
