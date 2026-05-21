@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../settings/services/settings_service.dart';
 import '../view_models/calendar_view_model.dart';
+import 'new_event_view.dart';
 
 
 import 'package:flutter/material.dart';
@@ -114,6 +115,13 @@ class CalendarView extends StatelessWidget {
 
           // 🚀 HERE IS WHERE WE CALL ADD EVENT!
           viewModel.addEvent('Match Practice $nextNumber');
+
+          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const NewEventView(), 
+                            ),
+                          );
         },
         child: const Icon(Icons.add)
       ), // ElevatedButton.icon
