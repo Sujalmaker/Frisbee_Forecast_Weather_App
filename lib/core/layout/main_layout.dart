@@ -94,6 +94,11 @@ class _MainLayoutState extends State<MainLayout> {
             destinations: _destinations,
             onDestinationSelected: (index) {
               setState(() => _currentIndex = index);
+
+              // if the calendar menu is opened then refresh all the weather data on it.
+              if (index == 2) {
+                _calendarViewModel.refreshAllEventWeather();
+              }
             },
           ),
         ),

@@ -282,4 +282,13 @@ class FieldRepository {
       );
     }).toList();
   }
+
+  // Function to get the latitude and longtitude given a field name used for updating weather forecasts in added events.
+  static PlayingField? findByName(String name) {
+    return locations.firstWhere(
+      (field) => field.name.toLowerCase() == name.toLowerCase(),
+      orElse: () => locations.first, // Fallback to first location if not found
+    );
+  }
+
 }
