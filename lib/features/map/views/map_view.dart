@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -78,50 +80,51 @@ class _MapViewState extends State<MapView> {
 
         return Stack(
           children: [
-            // ── Map — plain coloured OSM tiles, no filter ────────────────────
             FlutterMap(
               mapController: _mapController,
               options: MapOptions(
                 initialCenter: const LatLng(52.207, 0.116),
-                initialZoom: 14.2,
-                minZoom: 12.0,
-                maxZoom: 18.0,
+                initialZoom: 14.8,
+                minZoom: 11.5,
+                maxZoom: 19.0,
                 cameraConstraint: CameraConstraint.containCenter(
                   bounds: LatLngBounds(
-                    const LatLng(52.14, 0.03),
-                    const LatLng(52.30, 0.23),
+                    const LatLng(52.165, 0.075),
+                    const LatLng(52.245, 0.165),
                   ),
+                ),
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
                 onTap: (tapPos, latLng) => _viewModel.selectField(null),
               ),
               children: [
                 TileLayer(
-                  urlTemplate:
-                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.example.frisbee_forecast',
                 ),
                 CircleLayer(
                   circles: state.fields.map((field) {
                     final isSelected = field.id == state.selectedFieldId;
+                    final color = _scoreColor(field.frisbeeScore);
                     return CircleMarker(
                       point: LatLng(field.lat, field.lng),
                       radius: field.radiusMeters,
                       useRadiusInMeter: true,
-                      color: isSelected
-                          ? const Color(0xFFFF8A3D).withValues(alpha: 0.25)
-                          : const Color(0xFFFF8A3D).withValues(alpha: 0.10),
-                      borderColor: isSelected
-                          ? const Color(0xFFFF8A3D).withValues(alpha: 0.90)
-                          : const Color(0xFFFF8A3D).withValues(alpha: 0.45),
-                      borderStrokeWidth: isSelected ? 2.5 : 1.5,
+                      color: color.withValues(alpha: isSelected ? 0.18 : 0.07),
+                      borderColor: color.withValues(
+                        alpha: isSelected ? 0.80 : 0.38,
+                      ),
+                      borderStrokeWidth: isSelected ? 2.0 : 1.2,
                     );
                   }).toList(),
                 ),
                 MarkerLayer(
                   markers: state.fields.map((field) {
                     final isSelected = field.id == state.selectedFieldId;
+                    final pos = LatLng(field.lat, field.lng);
                     return Marker(
-                      point: LatLng(field.lat, field.lng),
+                      point: pos,
                       width: isSelected ? 58 : 52,
                       height: isSelected ? 58 : 52,
                       child: GestureDetector(
@@ -131,7 +134,7 @@ class _MapViewState extends State<MapView> {
                           } else {
                             _viewModel.selectField(field.id);
                             _mapController.move(
-                              LatLng(field.lat, field.lng),
+                              pos,
                               _mapController.camera.zoom,
                             );
                           }
@@ -139,6 +142,7 @@ class _MapViewState extends State<MapView> {
                         child: _Badge(
                           label: field.metricText(state.metric),
                           selected: isSelected,
+                          scoreColor: _scoreColor(field.frisbeeScore),
                         ),
                       ),
                     );
@@ -147,14 +151,16 @@ class _MapViewState extends State<MapView> {
               ],
             ),
 
-            // ── Overlays (respects safe area) ────────────────────────────────
+            // ── Overlays ─────────────────────────────────────────────────────
             SafeArea(
               child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  // Top-left info panel — fixed 230 px
+                  // Top-left info panel — stretches to just left of the buttons
                   Positioned(
                     top: 12,
                     left: 12,
+                    right: 66,
                     child: _InfoPanel(
                       selected: selected,
                       totalCount: state.fields.length,
@@ -162,7 +168,7 @@ class _MapViewState extends State<MapView> {
                     ),
                   ),
 
-                  // Top-right action buttons
+                  // Top-right buttons
                   Positioned(
                     top: 12,
                     right: 12,
@@ -182,7 +188,7 @@ class _MapViewState extends State<MapView> {
                     ),
                   ),
 
-                  // Zoom controls — bottom-right
+                  // Zoom controls
                   Positioned(
                     right: 12,
                     bottom: 16,
@@ -211,52 +217,117 @@ class _MapViewState extends State<MapView> {
   }
 }
 
-// ── Badge ────────────────────────────────────────────────────────────────────
+// ── Score colour ─────────────────────────────────────────────────────────────
+
+Color _scoreColor(double score) {
+  if (score >= 8.0) return const Color(0xFF66BB6A); // green
+  if (score >= 7.0) return const Color(0xFFFF8A3D); // orange
+  return const Color(0xFFEF5350); // red
+}
+
+// ── Badge ─────────────────────────────────────────────────────────────────────
 
 class _Badge extends StatelessWidget {
-  const _Badge({required this.label, required this.selected});
+  const _Badge({
+    required this.label,
+    required this.selected,
+    required this.scoreColor,
+  });
 
   final String label;
   final bool selected;
+  final Color scoreColor;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: selected ? const Color(0xFFFF8A3D) : const Color(0xFF1C2028),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: selected
-              ? const Color(0xFFFFAD6A)
-              : Colors.white.withValues(alpha: 0.25),
-          width: selected ? 2.5 : 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
+    return ClipOval(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
             color: selected
-                ? const Color(0xFFFF8A3D).withValues(alpha: 0.45)
-                : Colors.black.withValues(alpha: 0.4),
-            blurRadius: selected ? 12 : 6,
-            offset: const Offset(0, 2),
+                ? scoreColor.withValues(alpha: 0.55)
+                : const Color(0xFF1C2028).withValues(alpha: 0.50),
+            border: Border.all(
+              color: scoreColor.withValues(alpha: selected ? 0.95 : 0.65),
+              width: selected ? 2.5 : 2.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: selected
+                    ? scoreColor.withValues(alpha: 0.5)
+                    : Colors.black.withValues(alpha: 0.45),
+                blurRadius: selected ? 14 : 7,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.all(4),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
+          child: CustomPaint(
+            painter: _FrisbeePainter(
+              ringColor: selected
+                  ? Colors.white.withValues(alpha: 0.18)
+                  : scoreColor.withValues(alpha: 0.25),
+            ),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black.withValues(alpha: 0.4),
+                        blurRadius: 4,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _FrisbeePainter extends CustomPainter {
+  const _FrisbeePainter({required this.ringColor});
+
+  final Color ringColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final paint = Paint()
+      ..color = ringColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    // Concentric rings simulating frisbee ridges
+    for (final fraction in [0.72, 0.50, 0.30]) {
+      canvas.drawCircle(Offset(cx, cy), (size.width / 2) * fraction, paint);
+    }
+
+    // Subtle centre dome highlight
+    final domePaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.white.withValues(alpha: 0.18),
+          Colors.white.withValues(alpha: 0.0),
+        ],
+      ).createShader(Rect.fromCircle(center: Offset(cx, cy - 3), radius: size.width * 0.22));
+    canvas.drawCircle(Offset(cx, cy - 3), size.width * 0.22, domePaint);
+  }
+
+  @override
+  bool shouldRepaint(_FrisbeePainter old) => old.ringColor != ringColor;
 }
 
 // ── Info panel ───────────────────────────────────────────────────────────────
@@ -274,22 +345,19 @@ class _InfoPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 230,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
-        child: selected == null
-            ? _DefaultPanel(
-                totalCount: totalCount,
-                metric: metric,
-                key: const ValueKey('default'),
-              )
-            : _FieldPanel(
-                field: selected!,
-                metric: metric,
-                key: ValueKey(selected!.id),
-              ),
-      ),
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      child: selected == null
+          ? _DefaultPanel(
+              totalCount: totalCount,
+              metric: metric,
+              key: const ValueKey('default'),
+            )
+          : _FieldPanel(
+              field: selected!,
+              metric: metric,
+              key: ValueKey(selected!.id),
+            ),
     );
   }
 }
@@ -315,33 +383,29 @@ class _DefaultPanel extends StatelessWidget {
             'Cambridge',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.w700,
               height: 1.2,
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            '$totalCount parks and grounds highlighted',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.65),
-              fontSize: 13,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              'Showing ${metric.label.toLowerCase()}',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.6),
-                fontSize: 12,
+          const SizedBox(height: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.layers_rounded,
+                size: 12,
+                color: Colors.white.withValues(alpha: 0.4),
               ),
-            ),
+              const SizedBox(width: 5),
+              Text(
+                metric.label,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.5),
+                  fontSize: 12,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -350,11 +414,7 @@ class _DefaultPanel extends StatelessWidget {
 }
 
 class _FieldPanel extends StatelessWidget {
-  const _FieldPanel({
-    required this.field,
-    required this.metric,
-    super.key,
-  });
+  const _FieldPanel({required this.field, required this.metric, super.key});
 
   final PlayingField field;
   final MapMetric metric;
@@ -374,7 +434,10 @@ class _FieldPanel extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    field.institution ?? (field.category == 'public' ? 'Public park' : 'University'),
+                    field.institution ??
+                        (field.category == 'public'
+                            ? 'Public park'
+                            : 'University'),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -386,10 +449,9 @@ class _FieldPanel extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF8A3D),
+                  color: _scoreColor(field.frisbeeScore),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -426,21 +488,28 @@ class _PanelContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF191C22).withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+          decoration: BoxDecoration(
+            color: const Color(0xFF191C22).withValues(alpha: 0.88),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 20,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
+          child: child,
+        ),
       ),
-      child: child,
     );
   }
 }
@@ -455,25 +524,30 @@ class _MapIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xFF191C22).withValues(alpha: 0.94),
+    return ClipRRect(
       borderRadius: BorderRadius.circular(13),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(13),
-        onTap: onTap,
-        child: Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Material(
+          color: const Color(0xFF191C22).withValues(alpha: 0.88),
+          borderRadius: BorderRadius.circular(13),
+          child: InkWell(
             borderRadius: BorderRadius.circular(13),
-            border:
-                Border.all(color: Colors.white.withValues(alpha: 0.10)),
-          ),
-          alignment: Alignment.center,
-          child: Icon(
-            icon,
-            color: Colors.white.withValues(alpha: 0.8),
-            size: 22,
+            onTap: onTap,
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                icon,
+                color: Colors.white.withValues(alpha: 0.82),
+                size: 22,
+              ),
+            ),
           ),
         ),
       ),
@@ -553,8 +627,11 @@ class _FieldSheetState extends State<_FieldSheet> {
               onChanged: (v) => setState(() => _query = v),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search_rounded,
-                    color: Colors.white54, size: 20),
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  color: Colors.white54,
+                  size: 20,
+                ),
                 hintText: 'Search fields…',
                 hintStyle: const TextStyle(color: Colors.white38),
                 filled: true,
@@ -589,25 +666,33 @@ class _FieldSheetState extends State<_FieldSheet> {
                 }
                 final field = item as PlayingField;
                 return ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
                   title: Text(
                     field.name,
                     style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w500),
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   subtitle: field.institution != null
                       ? Text(
                           field.institution!,
                           style: const TextStyle(
-                              color: Colors.white38, fontSize: 12),
+                            color: Colors.white38,
+                            fontSize: 12,
+                          ),
                         )
                       : null,
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 9, vertical: 4),
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF8A3D),
+                      color: _scoreColor(field.frisbeeScore),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -653,9 +738,9 @@ class _MetricSheet extends StatelessWidget {
             child: Text(
               'Show on map',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           for (final metric in MapMetric.values)
@@ -683,12 +768,18 @@ class _MetricTile extends StatelessWidget {
 
   IconData get _icon {
     switch (metric) {
-      case MapMetric.frisbeeScore:   return Icons.sports_outlined;
-      case MapMetric.precipitation:  return Icons.water_drop_outlined;
-      case MapMetric.windSpeed:      return Icons.air_outlined;
-      case MapMetric.temperature:    return Icons.thermostat_outlined;
-      case MapMetric.uvIndex:        return Icons.wb_sunny_outlined;
-      case MapMetric.pollen:         return Icons.grass_outlined;
+      case MapMetric.frisbeeScore:
+        return Icons.sports_outlined;
+      case MapMetric.precipitation:
+        return Icons.water_drop_outlined;
+      case MapMetric.windSpeed:
+        return Icons.air_outlined;
+      case MapMetric.temperature:
+        return Icons.thermostat_outlined;
+      case MapMetric.uvIndex:
+        return Icons.wb_sunny_outlined;
+      case MapMetric.pollen:
+        return Icons.grass_outlined;
     }
   }
 
@@ -722,7 +813,10 @@ class _MetricTile extends StatelessWidget {
         ),
         subtitle: Text(
           metric.subtitle,
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 12),
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.45),
+            fontSize: 12,
+          ),
         ),
         trailing: selected
             ? const Icon(Icons.check_rounded, color: Color(0xFFFF8A3D))
