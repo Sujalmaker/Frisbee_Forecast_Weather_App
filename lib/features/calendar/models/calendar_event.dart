@@ -14,4 +14,20 @@ class CalendarEvent {
     required this.temperature,
     required this.windDirectionDegrees,
   });
+
+  CalendarEvent copyWith({
+    String? location,
+    DateTime? date,
+    TimeOfDay? time,
+    double? temperature,
+    double? windDirectionDegrees,
+  }) {
+    return CalendarEvent(
+      location: location ?? this.location,
+      date: date ?? this.date,
+      time: time ?? this.time,
+      temperature: temperature ?? this.temperature,
+      windDirectionDegrees: windDirectionDegrees ?? this.windDirectionDegrees,
+    );
+  }
 }

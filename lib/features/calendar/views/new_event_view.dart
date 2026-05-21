@@ -4,6 +4,7 @@ import 'calendar_selector.dart';
 import 'location_picker.dart';
 import 'bar_score_chart.dart';
 import 'time_picker.dart';
+import '../models/calendar_event.dart';
 
 class NewEventView extends StatefulWidget {
   const NewEventView({super.key});
@@ -13,14 +14,24 @@ class NewEventView extends StatefulWidget {
 }
 
 class _NewEventViewState extends State<NewEventView> {
-  DateTime _selectedDate = DateTime.now();
-  TimeOfDay _selectedTime = TimeOfDay(hour: 8, minute: 0);
-  String _selectedLocation = 'Jesus Green';
+  // --- CHANGED: Using a single CalendarEvent object instead of separate primitive fields ---
+  late CalendarEvent _currentEvent;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentEvent = CalendarEvent(
+      location: 'Jesus Green',
+      date: DateTime.now(),
+      time: const TimeOfDay(hour: 8, minute: 0),
+      temperature: 18.0,          // Default baseline mock value
+      windDirectionDegrees: 180.0 // Default baseline mock value
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Use Scaffold's native FAB feature. It will NEVER be covered by the navbar.
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Row(
         mainAxisAlignment: MainAxisAlignment.end,
@@ -30,7 +41,6 @@ class _NewEventViewState extends State<NewEventView> {
             icon: Icons.close_rounded,
             iconColor: Colors.redAccent,
             onTap: () {
-              // TODO: make it go back to calendar view
               Navigator.pop(context);
             },
           ),
@@ -39,13 +49,13 @@ class _NewEventViewState extends State<NewEventView> {
             icon: Icons.check_rounded,
             iconColor: Colors.greenAccent,
             onTap: () {
-              Navigator.pop(context);
+              // Returns the compiled CalendarEvent back to CalendarView
+              Navigator.pop(context, _currentEvent);
             },
           ),
         ],
       ),
       body: SafeArea(
-        // Wrap the entire body in a ScrollView to prevent Bottom Overflow on smaller devices
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
           child: Column(
@@ -63,10 +73,10 @@ class _NewEventViewState extends State<NewEventView> {
               
               // Top Box: Calendar
               CalendarSelector(
-                selectedDate: _selectedDate,
+                selectedDate: _currentEvent.date,
                 onDateChanged: (newDate) {
                   setState(() {
-                    _selectedDate = newDate;
+                    _currentEvent = _currentEvent.copyWith(date: newDate);
                   });
                 },
               ),
@@ -85,27 +95,27 @@ class _NewEventViewState extends State<NewEventView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     LocationPicker(
-                      selectedLocation: _selectedLocation,
+                      selectedLocation: _currentEvent.location,
                       onLocationChanged: (newLocation) {
                         setState(() {
-                          _selectedLocation = newLocation;
+                          _currentEvent = _currentEvent.copyWith(location: newLocation);
                         });
                       },
                     ),
                     const SizedBox(height: 12), 
                     
                     BarScoreChart(
-                      selectedDate: _selectedDate, 
-                      selectedTime: _selectedTime,
-                      selectedLocation: _selectedLocation,
+                      selectedDate: _currentEvent.date, 
+                      selectedTime: _currentEvent.time,
+                      selectedLocation: _currentEvent.location,
                     ), 
                     
                     const SizedBox(height: 24),
                     TimePickerWidget(
-                      selectedTime: _selectedTime,
+                      selectedTime: _currentEvent.time,
                       onTimeChanged: (newTime) {
                         setState(() {
-                          _selectedTime = newTime;
+                          _currentEvent = _currentEvent.copyWith(time: newTime);
                         });
                       },
                     ),
