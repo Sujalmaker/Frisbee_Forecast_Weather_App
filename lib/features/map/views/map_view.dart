@@ -4,22 +4,38 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/services/weather_service.dart';
 import '../../settings/services/settings_service.dart';
 import '../models/map_state.dart';
 import '../view_models/map_view_model.dart';
 
 class MapView extends StatefulWidget {
-  const MapView({required this.settingsService, super.key});
+  const MapView({
+    required this.settingsService,
+    required this.weatherService,
+    super.key,
+  });
 
   final SettingsService settingsService;
+  final WeatherService weatherService;
 
   @override
   State<MapView> createState() => _MapViewState();
 }
 
 class _MapViewState extends State<MapView> {
-  final _viewModel = MapViewModel();
+  late final MapViewModel _viewModel;
   final _mapController = MapController();
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = MapViewModel(
+      weatherService: widget.weatherService,
+      settingsService: widget.settingsService,
+    );
+    _viewModel.loadWeather();
+  }
 
   @override
   void dispose() {
@@ -219,10 +235,11 @@ class _MapViewState extends State<MapView> {
 
 // ── Score colour ─────────────────────────────────────────────────────────────
 
-Color _scoreColor(double score) {
-  if (score >= 8.0) return const Color(0xFF66BB6A); // green
-  if (score >= 7.0) return const Color(0xFFFF8A3D); // orange
-  return const Color(0xFFEF5350); // red
+Color _scoreColor(double? score) {
+  if (score == null) return const Color(0xFF6B7280); // gray — loading
+  if (score >= 8.0) return const Color(0xFF66BB6A);  // green
+  if (score >= 7.0) return const Color(0xFFFF8A3D);  // orange
+  return const Color(0xFFEF5350);                     // red
 }
 
 // ── Badge ─────────────────────────────────────────────────────────────────────
@@ -696,7 +713,7 @@ class _FieldSheetState extends State<_FieldSheet> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      field.frisbeeScore.toStringAsFixed(1),
+                      field.frisbeeScore?.toStringAsFixed(1) ?? '--',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
