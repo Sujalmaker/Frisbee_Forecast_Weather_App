@@ -83,6 +83,21 @@ class _HomeViewContent extends StatelessWidget {
                       ),
                     ),
 
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8.0, right: 8.0),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: GestureDetector(
+                          onTap: () => viewModel.toggleForecastMode(),
+                          child: Icon(
+                            viewModel.showSevenDay ? Icons.access_time_filled : Icons.calendar_month, 
+                            color: Colors.white, 
+                            size: 32
+                          ),
+                        ),
+                      ),
+                    ),
+
                     // FORECAST CARD
                     _GlassCard(
                       gradient: const LinearGradient(colors: [Color(0xFF2F4C4D), Color(0xFF344747)]),
@@ -92,20 +107,11 @@ class _HomeViewContent extends StatelessWidget {
                         children: [
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(viewModel.showSevenDay ? '7-Day Outlook' : '24-Hour Forecast', style: headerStyle),
-                                GestureDetector(
-                                  onTap: () => viewModel.toggleForecastMode(),
-                                  child: Icon(viewModel.showSevenDay ? Icons.access_time_filled : Icons.calendar_month, color: Colors.white, size: 28),
-                                )
-                              ],
-                            ),
+                            child: Text(viewModel.showSevenDay ? '7-Day Outlook' : '24-Hour Forecast', style: headerStyle),
                           ),
                           const SizedBox(height: 16),
                           SizedBox(
-                            height: 220,
+                            height: 220, 
                             child: ListView.builder(
                               scrollDirection: Axis.horizontal,
                               physics: const BouncingScrollPhysics(),
@@ -192,7 +198,7 @@ class _HomeViewContent extends StatelessWidget {
 
                     const SizedBox(height: 24),
 
-                    // TIP CARD
+                    // TIP CARD 
                     _GlassCard(
                       gradient: const LinearGradient(colors: [Color(0xFF445F3B), Color(0xFF274430)]),
                       padding: const EdgeInsets.all(20),
@@ -217,7 +223,7 @@ class _HomeViewContent extends StatelessWidget {
 
                     const SizedBox(height: 24),
 
-                    // UV & HUMIDITY
+                    // UV & HUMIDITY ROW
                     SizedBox(
                       height: 185, 
                       child: Row(
