@@ -4,11 +4,17 @@ import 'package:provider/provider.dart';
 
 import '../../../locator.dart';
 import '../../../core/repositories/weather_repositories.dart';
+import '../../settings/services/settings_service.dart';
 import '../view_models/home_view_model.dart';
 import '../models/home_summary.dart';
 
 class HomeView extends StatelessWidget {
-  const HomeView({super.key});
+  const HomeView({
+    required this.settingsService,
+    super.key,
+  });
+
+  final SettingsService settingsService;
 
   @override
   Widget build(BuildContext context) {

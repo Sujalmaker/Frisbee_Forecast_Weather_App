@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
 
 import '../models/settings_state.dart';
-import '../view_models/settings_view_model.dart';
+import '../services/settings_service.dart';
 
 import 'advanced_settings_view.dart';
 import 'common.dart';
 
 
 class SettingsView extends StatelessWidget {
-  const SettingsView({super.key});
+  const SettingsView({
+    required this.settingsService,
+    super.key,
+  });
+
+  final SettingsService settingsService;
 
   @override
   Widget build(BuildContext context) {
@@ -38,12 +42,16 @@ class SettingsView extends StatelessWidget {
             fontSize: 16,
             fontWeight: FontWeight.normal
           ),
+          labelMedium: GoogleFonts.inter(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontSize: 14
+          )
         )
       ),
       child: Navigator(
         onGenerateRoute: (settings) {
           return MaterialPageRoute(builder: (context) {
-            return const BasicSettings();
+            return BasicSettings(settingsService: settingsService);
           });
         },
       ),
@@ -52,101 +60,118 @@ class SettingsView extends StatelessWidget {
 }
 
 class BasicSettings extends StatelessWidget {
-  const BasicSettings({super.key});
+  const BasicSettings({
+    required this.settingsService,
+    super.key,
+  });
+
+  final SettingsService settingsService;
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = context.watch<SettingsViewModel>();
-    final state = viewModel.state;
     final theme = Theme.of(context);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF222222),
-      body: Padding(
-        padding: const EdgeInsetsGeometry.fromLTRB(30,80,30,15),
-        child: ListView(
-          children: [
-            Text("Settings", style: theme.textTheme.displayLarge),
-            SettingsDivider(),
-            Text("Units", style: theme.textTheme.titleLarge),
-            SettingsContainerWidget(
-              text: "Temperature",
-              control: SettingsDropdownWidget<TemperatureUnit>(
-                entries: [
-                  DropdownMenuEntry(value: .celsius, label: "°C"),
-                  DropdownMenuEntry(value: .farenheit, label: "°F"),
-                  DropdownMenuEntry(value: .kelvin, label: "K")
-                ],
-                onSelected: (value) {
-                  if (value != null) viewModel.updateTemperatureUnit(value);
-                }
-              ) 
+    return AnimatedBuilder(
+      animation: settingsService,
+      builder: (context, child) {
+        final state = settingsService.state;
+
+        return Scaffold(
+          body: Padding(
+            padding: const EdgeInsetsGeometry.fromLTRB(30, 80, 30, 15),
+            child: ListView(
+              children: [
+                Text("Settings", style: theme.textTheme.displayLarge),
+                SettingsDivider(),
+                Text("Units", style: theme.textTheme.titleLarge),
+                SettingsContainerWidget(
+                  text: "Temperature",
+                  control: SettingsDropdownWidget<TemperatureUnit>(
+                    entries: [
+                      DropdownMenuEntry(value: .celsius, label: "°C"),
+                      DropdownMenuEntry(value: .farenheit, label: "°F"),
+                      DropdownMenuEntry(value: .kelvin, label: "K")
+                    ],
+                    selectedValue: state.temperatureUnit,
+                    onSelected: (value) {
+                      if (value != null) {
+                        settingsService.updateTemperatureUnit(value);
+                      }
+                    },
+                  ),
+                ),
+                SettingsContainerWidget(
+                  text: "Speed",
+                  control: SettingsDropdownWidget<SpeedUnit>(
+                    entries: [
+                      DropdownMenuEntry(value: .mph, label: "mph"),
+                      DropdownMenuEntry(value: .kmph, label: "kmph"),
+                    ],
+                    selectedValue: state.speedUnit,
+                    onSelected: (value) {
+                      if (value != null) {
+                        settingsService.updateSpeedUnit(value);
+                      }
+                    },
+                  ),
+                ),
+                SettingsDivider(),
+                Text("Notifications", style: theme.textTheme.titleLarge),
+                SettingsContainerWidget(
+                  text: "Upcoming events",
+                  control: Switch(
+                    value: state.sendEventNotifications,
+                    onChanged: settingsService.toggleEventNotifications,
+                  ),
+                ),
+                SettingsContainerWidget(
+                  text: "Forecasts",
+                  control: Switch(
+                    value: state.sendForecastNotifications,
+                    onChanged: settingsService.toggleForecastNotifications,
+                  ),
+                ),
+                SettingsDivider(),
+                Text("Home widgets", style: theme.textTheme.titleLarge),
+                SettingsContainerWidget(
+                  text: "Pollen count",
+                  control: Switch(
+                    value: state.enablePollenWidget,
+                    onChanged: settingsService.togglePollenWidget,
+                  ),
+                ),
+                SettingsContainerWidget(
+                  text: "UV index",
+                  control: Switch(
+                    value: state.enableUVWidget,
+                    onChanged: settingsService.toggleUVWidget,
+                  ),
+                ),
+                SettingsDivider(),
+                _SettingsAdvancedButtonWidget(settingsService: settingsService),
+              ],
             ),
-            SettingsContainerWidget(
-              text: "Speed",
-              control: SettingsDropdownWidget<SpeedUnit>(
-                entries: [
-                  DropdownMenuEntry(value: .mph, label: "mph"),
-                  DropdownMenuEntry(value: .kmph, label: "kmph"),
-                ],
-                onSelected: (value) {
-                  if (value != null) viewModel.updateSpeedUnit(value);
-                }
-              ) 
-            ),
-            SettingsDivider(),
-    
-            // Notifications
-            Text("Notifications", style: theme.textTheme.titleLarge),
-            SettingsContainerWidget(
-              text: "Upcoming events",
-              control: SettingsSwitchWidget(
-                value: state.sendEventNotifications,
-                onChanged: viewModel.toggleEventNotifications
-              )
-            ),
-            SettingsContainerWidget(
-              text: "Forecasts",
-              control: SettingsSwitchWidget(
-                value: state.sendForecastNotifications,
-                onChanged: viewModel.toggleForecastNotifications
-              )
-            ),
-            SettingsDivider(),
-    
-            // Home widgets
-            Text("Home widgets", style: theme.textTheme.titleLarge),
-            SettingsContainerWidget(
-              text: "Pollen count",
-              control: SettingsSwitchWidget(
-                value: state.enablePollenWidget,
-                onChanged: viewModel.togglePollenWidget
-              )
-            ),
-            SettingsContainerWidget(
-              text: "UV index",
-              control: SettingsSwitchWidget(
-                value: state.enableUVWidget,
-                onChanged: viewModel.toggleUVWidget
-              )
-            ),
-            SettingsDivider(),
-            _SettingsAdvancedButtonWidget()
-          ]
-        )
-      )
+          ),
+        );
+      },
     );
   }
 }
 
 
 class _SettingsAdvancedButtonWidget extends StatelessWidget {
+  const _SettingsAdvancedButtonWidget({
+    required this.settingsService,
+  });
+
+  final SettingsService settingsService;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.symmetric(vertical: 4.0, horizontal: 0.0),
-      color: const Color(0xFF403A3A),
+      color: theme.colorScheme.surfaceContainer,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         child: SizedBox(
@@ -168,7 +193,7 @@ class _SettingsAdvancedButtonWidget extends StatelessWidget {
           Navigator.push(
             context,
             SlideRightRoute(
-              page: AdvancedSettingsView()
+              page: AdvancedSettingsView(settingsService: settingsService)
             )
           );
         },

@@ -1,5 +1,7 @@
+import 'calendar_event.dart';
 class CalendarState {
-  const CalendarState({required this.description});
+  // 👈 MUST BE CalendarEvent, NOT String
+  final List<CalendarEvent> events; 
 
-  final String description;
+  const CalendarState({required this.events});
 }
