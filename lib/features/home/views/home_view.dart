@@ -1,319 +1,338 @@
 import 'dart:math' show pi, cos, sin;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../models/home_summary.dart';
+import '../../../locator.dart';
+import '../../../core/repositories/weather_repositories.dart';
 import '../view_models/home_view_model.dart';
+import '../models/home_summary.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final data = const HomeViewModel().summaryData;
+    return ChangeNotifierProvider(
+      create: (_) => HomeViewModel(
+        repository: locator<WeatherRepository>(),
+      ),
+      child: const _HomeViewContent(),
+    );
+  }
+}
+
+class _HomeViewContent extends StatelessWidget {
+  const _HomeViewContent();
+
+  double _getWindAngle(String direction) {
+    const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+    int index = directions.indexOf(direction);
+    return index >= 0 ? index * (pi / 8) : 0.0;
+  }
+
+  String _getUvDescription(double uv) {
+    if (uv <= 2) return 'Low';
+    if (uv <= 5) return 'Moderate';
+    if (uv <= 7) return 'High';
+    if (uv <= 10) return 'Very High';
+    return 'Extreme';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewModel = context.watch<HomeViewModel>();
+
+    if (viewModel.isLoading) {
+      return const Scaffold(backgroundColor: Color(0xFF161616), body: Center(child: CircularProgressIndicator(color: Colors.white)));
+    }
+    if (viewModel.errorMessage != null) {
+      return Scaffold(backgroundColor: const Color(0xFF161616), body: Center(child: Text(viewModel.errorMessage!, style: const TextStyle(color: Colors.redAccent))));
+    }
+
+    final data = viewModel.summaryData!;
+    
+    final activeForecast = viewModel.showSevenDay ? data.dailyForecast : data.hourlyForecast;
+    final activeWind = viewModel.showSevenDay ? data.dailyWindForecast : data.windForecast;
+    final activeTimes = activeForecast.map((f) => f.time).toList();
+
+    final screenWidth = MediaQuery.of(context).size.width;
+    const headerStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white);
 
     return Scaffold(
       backgroundColor: const Color(0xFF161616),
       body: Stack(
         children: [
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.only(top: 20, bottom: 40),
-                      child: Column(
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+                child: Column(
+                  children: [
+                    // TOP SECTION
+                    SizedBox(
+                      height: 260, 
+                      child: Stack(
                         children: [
-                          // ── TOP SECTION (Absolute Positioning for exact match) ──
+                          Positioned(top: 0, left: 0, child: Text('${data.temperature}°', style: const TextStyle(fontSize: 76, fontWeight: FontWeight.bold, color: Colors.white, height: 1.0, letterSpacing: -3))),
+                          Positioned(top: 95, left: 0, child: Text(data.weatherDescription, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 16, fontWeight: FontWeight.w500, height: 1.2))),
+                          Positioned(top: 12, right: 0, child: Text.rich(TextSpan(children: [TextSpan(text: 'Weekly Average\n', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14, fontWeight: FontWeight.w600, height: 1.4)), TextSpan(text: '${data.weeklyAverageTemp}°', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold))]), textAlign: TextAlign.end)),
+                          Positioned(top: 80, left: 0, right: 0, child: Center(child: _CircularScoreBadge(score: data.frisbeeScore, rating: data.scoreRating))),
+                        ],
+                      ),
+                    ),
+
+                    // FORECAST CARD
+                    _GlassCard(
+                      gradient: const LinearGradient(colors: [Color(0xFF2F4C4D), Color(0xFF344747)]),
+                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(viewModel.showSevenDay ? '7-Day Outlook' : '24-Hour Forecast', style: headerStyle),
+                                GestureDetector(
+                                  onTap: () => viewModel.toggleForecastMode(),
+                                  child: Icon(viewModel.showSevenDay ? Icons.access_time_filled : Icons.calendar_month, color: Colors.white, size: 28),
+                                )
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
                           SizedBox(
-                            height: 230, // Fixed height prevents layout shifting
-                            child: Stack(
-                              children: [
-                                // TOP LEFT: Temperature
-                                Positioned(
-                                  top: 0,
-                                  left: 0,
-                                  child: Text(
-                                    '${data.temperature}°',
-                                    style: const TextStyle(
-                                      fontSize: 92,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                      height: 1.0,
-                                      letterSpacing: -3,
-                                    ),
-                                  ),
-                                ),
-                                
-                                // MID LEFT: Weather Description
-                                Positioned(
-                                  top: 100, // Sits exactly under the 12°
-                                  left: 0,
-                                  child: Text(
-                                    data.weatherDescription,
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(alpha: 0.9),
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w500,
-                                      height: 1.2,
-                                    ),
-                                  ),
-                                ),
-                                
-                                // TOP RIGHT: Weekly Average
-                                Positioned(
-                                  top: 12,
-                                  right: 0,
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: 'Weekly Average\n',
-                                          style: TextStyle(
-                                            color: Colors.white.withValues(alpha: 0.8),
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            height: 1.4,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text: '${data.weeklyAverageTemp}°',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    textAlign: TextAlign.end,
-                                  ),
-                                ),
-
-                                // ABSOLUTE CENTER: Frisbee Score Badge
-                                Positioned(
-                                  top: 48, // Pushed down to sit perfectly between the elements
-                                  left: 0,
-                                  right: 0,
-                                  child: Center(
-                                    child: _CircularScoreBadge(
-                                      score: data.frisbeeScore,
-                                      rating: data.scoreRating,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          // FORECAST CARD
-                          _GlassCard(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF2F4C4D), Color(0xFF344747)],
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 16, horizontal: 10),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: data.hourlyForecast
-                                  .map((f) => _ForecastItem(forecast: f))
-                                  .toList(),
-                            ),
-                          ),
-
-                          const SizedBox(height: 16),
-
-                          // WIND CARD
-                          _GlassCard(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF40383D), Color(0xFF4A4345)],
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 20, horizontal: 0),
-                            child: IntrinsicHeight(
-                              child: Row(
-                                children: [
-                                  // ── Compass Side ──────────────────────────
-                                  Expanded(
-                                    flex: 4,
-                                    child: Column(
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: const [
-                                            Icon(Icons.air,
-                                                color: Colors.white, size: 16),
-                                            SizedBox(width: 6),
-                                            Text(
-                                              'Wind',
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 16),
-                                        SizedBox(
-                                          width: 90,
-                                          height: 90,
-                                          child: Stack(
-                                            alignment: Alignment.center,
-                                            children: [
-                                              CustomPaint(
-                                                size: const Size(90, 90),
-                                                painter: _CompassPainter(),
-                                              ),
-                                              const Positioned(
-                                                top: 12,
-                                                child: Text(
-                                                  'N',
-                                                  style: TextStyle(
-                                                    color: Colors.redAccent,
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                              ),
-                                              Transform.rotate(
-                                                angle: data.windDirectionAngle,
-                                                child: const Icon(
-                                                  Icons.navigation,
-                                                  color: Colors.white,
-                                                  size: 32,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(height: 16),
-                                        const Text(
-                                          'High',
-                                          style: TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${data.windSpeed} mph',
-                                          style: TextStyle(
-                                            color: Colors.white
-                                                .withValues(alpha: 0.5),
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-
-                                  // Divider
-                                  Container(
-                                    width: 1,
-                                    color:
-                                        Colors.white.withValues(alpha: 0.15),
-                                  ),
-
-                                  // ── Graph Side ────────────────────────────
-                                  Expanded(
-                                    flex: 6,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 16),
-                                      child: Column(
-                                        children: [
-                                          const Text(
-                                            'Forecast',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 16),
-                                          Expanded(
-                                            child: SizedBox(
-                                              width: double.infinity,
-                                              child: CustomPaint(
-                                                painter: _GraphPainter(
-                                                  values: data.windForecast,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(height: 16),
-
-                          // TIP CARD
-                          _GlassCard(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF445F3B), Color(0xFF274430)],
-                            ),
-                            padding: const EdgeInsets.all(20),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: Colors.lightGreen.shade300,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: const Icon(
-                                    Icons.lightbulb_outline,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Tip',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        data.tip,
-                                        style: TextStyle(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.85),
-                                          fontSize: 12,
-                                          height: 1.4,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                            height: 220,
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              padding: const EdgeInsets.symmetric(horizontal: 8), 
+                              itemCount: activeForecast.length,
+                              itemBuilder: (context, index) {
+                                return SizedBox(
+                                  width: (screenWidth - 40) / 5.2, 
+                                  child: _ForecastItem(forecast: activeForecast[index]),
+                                );
+                              },
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ],
+
+                    const SizedBox(height: 24),
+
+                    // WIND CARD
+                    _GlassCard(
+                      gradient: const LinearGradient(colors: [Color(0xFF40383D), Color(0xFF4A4345)]),
+                      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 0),
+                      child: SizedBox(
+                        height: 290, 
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 4,
+                              child: Column(
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: const [Icon(Icons.air, color: Colors.white, size: 16), SizedBox(width: 6), Text('Wind', style: headerStyle)],
+                                  ),
+                                  const SizedBox(height: 24),
+                                  SizedBox(
+                                    width: 150, height: 150,
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        CustomPaint(size: const Size(150, 150), painter: _CompassPainter()),
+                                        Transform.rotate(
+                                          angle: _getWindAngle(data.windDirection) + pi, 
+                                          child: const Icon(Icons.navigation, color: Colors.white, size: 56), 
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Spacer(), 
+                                  Text(data.windDirection, style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 16)),
+                                  Text('${data.windSpeed} mph High', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12, fontWeight: FontWeight.w500)),
+                                ],
+                              ),
+                            ),
+                            Container(width: 1, color: Colors.white.withValues(alpha: 0.15)),
+                            Expanded(
+                              flex: 6,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                child: Column(
+                                  children: [
+                                    Text(viewModel.showSevenDay ? 'Daily Max Wind' : 'Hourly Forecast', style: headerStyle),
+                                    const SizedBox(height: 16),
+                                    Expanded( 
+                                      child: SizedBox(
+                                        width: double.infinity,
+                                        child: CustomPaint(
+                                          painter: _GraphPainter(
+                                            values: activeWind,
+                                            times: activeTimes, 
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // TIP CARD
+                    _GlassCard(
+                      gradient: const LinearGradient(colors: [Color(0xFF445F3B), Color(0xFF274430)]),
+                      padding: const EdgeInsets.all(20),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(width: 32, height: 32, decoration: BoxDecoration(color: Colors.lightGreen.shade300, borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.lightbulb_outline, color: Colors.white, size: 18)),
+                                const SizedBox(width: 12),
+                                const Text('Pro Tip', style: headerStyle),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(data.tip, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 15, height: 1.5)),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // UV & HUMIDITY
+                    SizedBox(
+                      height: 185, 
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _GlassCard(
+                              gradient: const LinearGradient(colors: [Color(0xFF5B4265), Color(0xFF3D2D44)]),
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: const [Icon(Icons.wb_sunny, color: Colors.white70, size: 18), SizedBox(width: 8), Text('UV Index', style: headerStyle)]
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text('${data.uvIndex}', style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold)),
+                                  Text(_getUvDescription(data.uvIndex), style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14, fontWeight: FontWeight.w500)),
+                                  
+                                  const Spacer(), 
+                                  LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      double uvPercent = (data.uvIndex / 11.0).clamp(0.0, 1.0);
+                                      return Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          Container(
+                                            height: 6,
+                                            width: double.infinity,
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(3),
+                                              gradient: const LinearGradient(
+                                                colors: [Colors.green, Colors.yellow, Colors.orange, Colors.red, Colors.purple],
+                                              ),
+                                            ),
+                                          ),
+                                          Positioned(
+                                            left: constraints.maxWidth * uvPercent - 4,
+                                            top: -3,
+                                            child: Container(
+                                              width: 8, height: 12,
+                                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.black26, width: 1)),
+                                            ),
+                                          )
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          
+                          Expanded(
+                            child: _GlassCard(
+                              gradient: const LinearGradient(colors: [Color(0xFF3B5F75), Color(0xFF273F50)]),
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: const [
+                                      Icon(Icons.water_drop_outlined, color: Colors.white70, size: 18), 
+                                      SizedBox(width: 8), 
+                                      Text('Humidity', style: headerStyle)
+                                    ]
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    '${data.humidity}%', 
+                                    style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold), 
+                                    textAlign: TextAlign.center
+                                  ),
+                                  
+                                  const Spacer(),
+                                  
+                                  LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      double humPercent = (data.humidity / 100.0).clamp(0.0, 1.0);
+                                      return Stack(
+                                        children: [
+                                          Container(
+                                            height: 6,
+                                            width: double.infinity,
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(3),
+                                              color: Colors.white24, 
+                                            ),
+                                          ),
+                                          Container(
+                                            height: 6,
+                                            width: constraints.maxWidth * humPercent,
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(3),
+                                              color: Colors.lightBlueAccent, 
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -323,31 +342,27 @@ class HomeView extends StatelessWidget {
   }
 }
 
-class _GlassCard extends StatelessWidget {
-  const _GlassCard({
-    required this.child,
-    required this.gradient,
-    required this.padding,
-  });
+// PRIVATE WIDGETS
 
+class _GlassCard extends StatelessWidget {
+  const _GlassCard({required this.child, required this.gradient, required this.padding});
   final Widget child;
   final Gradient gradient;
   final EdgeInsets padding;
-
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        gradient: gradient,
-        borderRadius: BorderRadius.circular(24),
+        gradient: gradient, 
+        borderRadius: BorderRadius.circular(24), 
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 16,
+            color: Colors.black.withValues(alpha: 0.35), 
+            blurRadius: 16, 
             offset: const Offset(0, 8),
-          ),
-        ],
+          )
+        ]
       ),
       child: child,
     );
@@ -356,127 +371,55 @@ class _GlassCard extends StatelessWidget {
 
 class _ForecastItem extends StatelessWidget {
   const _ForecastItem({required this.forecast});
-
   final HourlyForecast forecast;
 
   IconData get icon {
     switch (forecast.iconType) {
-      case WeatherIconType.rain:
-        return Icons.cloudy_snowing;
-      case WeatherIconType.storm:
-        return Icons.thunderstorm_outlined;
-      case WeatherIconType.sun:
-        return Icons.wb_sunny_outlined;
+      case WeatherIconType.rain: return Icons.cloudy_snowing;
+      case WeatherIconType.storm: return Icons.thunderstorm_outlined;
+      case WeatherIconType.sun: return Icons.wb_sunny_outlined;
     }
   }
-
-  Color get iconColor {
-    switch (forecast.iconType) {
-      case WeatherIconType.sun:
-        return Colors.amber;
-      default:
-        return Colors.white70;
-    }
-  }
+  Color get iconColor => forecast.iconType == WeatherIconType.sun ? Colors.amber : Colors.white70;
 
   @override
   Widget build(BuildContext context) {
     return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(
-          forecast.time,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Icon(icon, color: iconColor, size: 26),
-        const SizedBox(height: 8),
-        Text(
-          '${forecast.temperature}°',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '${forecast.rainChance}%',
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.6),
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        Text(forecast.time, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+        const SizedBox(height: 12),
+        Icon(icon, color: iconColor, size: 96), 
+        const SizedBox(height: 16),
+        Text('${forecast.temperature}°', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        Text('${forecast.rainChance}%', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12, fontWeight: FontWeight.w600)),
       ],
     );
   }
 }
 
 class _CircularScoreBadge extends StatelessWidget {
-  const _CircularScoreBadge({
-    required this.score,
-    required this.rating,
-  });
-
+  const _CircularScoreBadge({required this.score, required this.rating});
   final int score;
   final String rating;
-
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 150, 
-      height: 150,
+      width: 150, height: 150,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          SizedBox(
-            width: 150,
-            height: 150,
-            child: CircularProgressIndicator(
-              value: score / 10,
-              strokeWidth: 14, // Thick stroke to match reference
-              strokeCap: StrokeCap.round,
-              backgroundColor: Colors.white.withValues(alpha: 0.2), // Prominent track
-              valueColor: const AlwaysStoppedAnimation(Colors.white),
-            ),
-          ),
+          SizedBox(width: 150, height: 150, child: CircularProgressIndicator(value: score / 10, strokeWidth: 14, strokeCap: StrokeCap.round, backgroundColor: Colors.white.withValues(alpha: 0.2), valueColor: const AlwaysStoppedAnimation(Colors.white))),
           Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                '$score',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 60, // Much larger number
-                  fontWeight: FontWeight.bold,
-                  height: 1.0,
-                ),
-              ),
+              Text('$score', style: const TextStyle(color: Colors.white, fontSize: 48, fontWeight: FontWeight.bold, height: 1.0)),
+              const SizedBox(height: 4),
+              Text('FRISBEE SCORE', style: TextStyle(color: Colors.white.withValues(alpha: 0.7), letterSpacing: 0.8, fontSize: 8, fontWeight: FontWeight.bold)),
               const SizedBox(height: 2),
-              Text(
-                'FRISBEE SCORE',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.7),
-                  letterSpacing: 0.8,
-                  fontSize: 9,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                rating,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              Text(rating, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
             ],
           ),
         ],
@@ -490,103 +433,74 @@ class _CompassPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2;
-    final tickPaint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round;
-
+    final tickPaint = Paint()..color = Colors.white..strokeWidth = 1.5..strokeCap = StrokeCap.round;
     for (int i = 0; i < 36; i++) {
       final angle = i * (pi / 18);
-      final innerRadius = radius - 6;
-      final p1 = Offset(
-        center.dx + innerRadius * cos(angle),
-        center.dy + innerRadius * sin(angle),
-      );
-      final p2 = Offset(
-        center.dx + radius * cos(angle),
-        center.dy + radius * sin(angle),
-      );
+      final p1 = Offset(center.dx + (radius - 10) * cos(angle), center.dy + (radius - 10) * sin(angle));
+      final p2 = Offset(center.dx + radius * cos(angle), center.dy + radius * sin(angle));
       canvas.drawLine(p1, p2, tickPaint);
     }
   }
-
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _GraphPainter extends CustomPainter {
-  const _GraphPainter({required this.values});
-
+  const _GraphPainter({required this.values, required this.times});
   final List<int> values;
+  final List<String> times;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return; 
+    
     const double leftLabelOffset = 24.0;
     const double bottomLabelOffset = 20.0;
-
     final graphWidth = size.width - leftLabelOffset;
     final graphHeight = size.height - bottomLabelOffset;
+    final gridPaint = Paint()..color = Colors.white24..strokeWidth = 1..style = PaintingStyle.stroke;
+    final textStyle = TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 9);
 
-    final gridPaint = Paint()
-      ..color = Colors.white24
-      ..strokeWidth = 1
-      ..style = PaintingStyle.stroke;
-
-    final textStyle = TextStyle(
-        color: Colors.white.withValues(alpha: 0.5), fontSize: 9);
-
-    for (int i = 0; i <= 6; i++) {
-      final yVal = 60 - (i * 10);
-      final dy = (i / 6) * graphHeight;
-
-      final tp = TextPainter(
-        text: TextSpan(text: '$yVal', style: textStyle),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas,
-          Offset(leftLabelOffset - tp.width - 6, dy - tp.height / 2));
-
+    int maxWind = values.reduce((curr, next) => curr > next ? curr : next);
+    int maxScale = maxWind <= 15 ? 15 : ((maxWind + 9) ~/ 10) * 10; 
+    
+    for (int i = 0; i <= 5; i++) {
+      final yVal = maxScale - (i * (maxScale ~/ 5));
+      final dy = (i / 5) * graphHeight;
+      final tp = TextPainter(text: TextSpan(text: '$yVal', style: textStyle), textDirection: TextDirection.ltr)..layout();
+      tp.paint(canvas, Offset(leftLabelOffset - tp.width - 6, dy - tp.height / 2));
       double startX = leftLabelOffset;
       while (startX < size.width) {
-        canvas.drawLine(
-            Offset(startX, dy), Offset(startX + 4, dy), gridPaint);
+        canvas.drawLine(Offset(startX, dy), Offset(startX + 4, dy), gridPaint);
         startX += 8;
       }
     }
 
-    for (int i = 1; i <= 6; i++) {
-      final dx = leftLabelOffset + (i / 6) * graphWidth;
+    int dataPoints = values.length - 1; 
+    if (dataPoints <= 0) return; 
+    
+    int labelInterval = dataPoints >= 12 ? 3 : 1; 
 
+    for (int i = labelInterval; i <= dataPoints; i += labelInterval) {
+      final dx = leftLabelOffset + (i / dataPoints) * graphWidth;
       double startY = 0;
       while (startY < graphHeight) {
-        canvas.drawLine(
-            Offset(dx, startY), Offset(dx, startY + 4), gridPaint);
+        canvas.drawLine(Offset(dx, startY), Offset(dx, startY + 4), gridPaint);
         startY += 8;
       }
-
-      final tp = TextPainter(
-        text: TextSpan(text: '+$i:00', style: textStyle),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      String timeLabel = (times.length > i) ? times[i] : ''; 
+      final tp = TextPainter(text: TextSpan(text: timeLabel, style: textStyle), textDirection: TextDirection.ltr)..layout();
       tp.paint(canvas, Offset(dx - tp.width / 2, graphHeight + 6));
     }
 
     final path = Path();
     for (int i = 0; i < values.length; i++) {
       final x = leftLabelOffset + (i / (values.length - 1)) * graphWidth;
-      final y = graphHeight - ((values[i] / 60) * graphHeight);
+      final y = graphHeight - ((values[i] / maxScale) * graphHeight);
       i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
     }
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = const Color(0xFFA9D8DB)
-        ..strokeWidth = 2.0
-        ..style = PaintingStyle.stroke,
-    );
+    canvas.drawPath(path, Paint()..color = const Color(0xFFA9D8DB)..strokeWidth = 2.0..style = PaintingStyle.stroke);
   }
-
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }

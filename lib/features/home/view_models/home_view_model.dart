@@ -1,60 +1,37 @@
+import 'package:flutter/material.dart';
+import '../../../core/repositories/weather_repositories.dart';
 import '../models/home_summary.dart';
 
-class HomeViewModel {
-  const HomeViewModel();
+class HomeViewModel extends ChangeNotifier {
+  final WeatherRepository _repository;
 
-  HomeSummary get summaryData => const HomeSummary(
-        temperature: 12,
-        weatherDescription: 'Strong Winds,\nHeavy Rain',
-        weeklyAverageTemp: 14,
+  HomeSummary? summaryData;
+  bool isLoading = true;
+  String? errorMessage;
 
-        frisbeeScore: 6,
-        scoreRating: 'Good',
+  bool showSevenDay = false;
 
-        hourlyForecast: [
-          HourlyForecast(
-            time: 'Now',
-            iconType: WeatherIconType.rain,
-            temperature: 12,
-            rainChance: 70,
-          ),
-          HourlyForecast(
-            time: '12:00',
-            iconType: WeatherIconType.storm,
-            temperature: 11,
-            rainChance: 75,
-          ),
-          HourlyForecast(
-            time: '13:00',
-            iconType: WeatherIconType.rain,
-            temperature: 12,
-            rainChance: 35,
-          ),
-          HourlyForecast(
-            time: '14:00',
-            iconType: WeatherIconType.rain,
-            temperature: 12,
-            rainChance: 15,
-          ),
-          HourlyForecast(
-            time: '15:00',
-            iconType: WeatherIconType.sun,
-            temperature: 13,
-            rainChance: 5,
-          ),
-          HourlyForecast(
-            time: '16:00',
-            iconType: WeatherIconType.sun,
-            temperature: 12,
-            rainChance: 0,
-          ),
-        ],
+  void toggleForecastMode() {
+    showSevenDay = !showSevenDay;
+    notifyListeners();
+  }
 
-        windSpeed: 36,
-        windDirection: 'N',
+  HomeViewModel({required WeatherRepository repository}) : _repository = repository {
+    fetchWeather();
+  }
 
-        windForecast: [36, 30, 26, 29, 21, 37, 34],
+  Future<void> fetchWeather() async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
 
-        tip: 'Throw with the wind on long hucks. Forehands hold their line into a crosswind.',
-      );
+    try {
+      summaryData = await _repository.getHomeSummary();
+    } catch (e) {
+      errorMessage = "Failed to load weather data. Please check your internet.";
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
 }

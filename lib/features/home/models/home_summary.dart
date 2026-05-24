@@ -11,6 +11,10 @@ class HomeSummary {
     required this.windSpeed,
     required this.windDirection,
     required this.windForecast,
+    required this.dailyForecast,
+    required this.dailyWindForecast,
+    required this.uvIndex,
+    required this.humidity,
     required this.tip,
   });
 
@@ -22,16 +26,19 @@ class HomeSummary {
   final String scoreRating;
 
   final List<HourlyForecast> hourlyForecast;
+  final List<HourlyForecast> dailyForecast; 
 
   final int windSpeed;
   final String windDirection;
 
   final List<int> windForecast;
+  final List<int> dailyWindForecast;
+
+  final double uvIndex;
+  final int humidity;
 
   final String tip;
 
-  /// Converts the cardinal wind direction string into a rotation angle in
-  /// radians, where 0 = north (up), increasing clockwise.
   double get windDirectionAngle {
     const map = {
       'N':   0.0,
