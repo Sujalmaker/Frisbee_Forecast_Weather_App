@@ -7,6 +7,7 @@ import '../../../core/repositories/weather_repositories.dart';
 import '../../settings/services/settings_service.dart';
 import '../view_models/home_view_model.dart';
 import '../models/home_summary.dart';
+import '../../../core/services/unit_conversion.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({
@@ -22,13 +23,15 @@ class HomeView extends StatelessWidget {
       create: (_) => HomeViewModel(
         repository: locator<WeatherRepository>(),
       ),
-      child: const _HomeViewContent(),
+      child: _HomeViewContent(settingsService: settingsService),
     );
   }
 }
 
 class _HomeViewContent extends StatelessWidget {
-  const _HomeViewContent();
+  const _HomeViewContent({required this.settingsService});
+
+  final SettingsService settingsService;
 
   double _getWindAngle(String direction) {
     const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
@@ -56,6 +59,7 @@ class _HomeViewContent extends StatelessWidget {
     }
 
     final data = viewModel.summaryData!;
+    final settings = settingsService.state;
     
     final activeForecast = viewModel.showSevenDay ? data.dailyForecast : data.hourlyForecast;
     final activeWind = viewModel.showSevenDay ? data.dailyWindForecast : data.windForecast;
@@ -81,9 +85,9 @@ class _HomeViewContent extends StatelessWidget {
                       height: 260, 
                       child: Stack(
                         children: [
-                          Positioned(top: 0, left: 0, child: Text('${data.temperature}°', style: const TextStyle(fontSize: 76, fontWeight: FontWeight.bold, color: Colors.white, height: 1.0, letterSpacing: -3))),
+                          Positioned(top: 0, left: 0, child: Text(UnitConversion.getTemperatureString(data.temperature.toDouble(), settings), style: const TextStyle(fontSize: 76, fontWeight: FontWeight.bold, color: Colors.white, height: 1.0, letterSpacing: -3))),
                           Positioned(top: 95, left: 0, child: Text(data.weatherDescription, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 16, fontWeight: FontWeight.w500, height: 1.2))),
-                          Positioned(top: 12, right: 0, child: Text.rich(TextSpan(children: [TextSpan(text: 'Weekly Average\n', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14, fontWeight: FontWeight.w600, height: 1.4)), TextSpan(text: '${data.weeklyAverageTemp}°', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold))]), textAlign: TextAlign.end)),
+                          Positioned(top: 12, right: 0, child: Text.rich(TextSpan(children: [TextSpan(text: 'Weekly Average\n', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14, fontWeight: FontWeight.w600, height: 1.4)), TextSpan(text: UnitConversion.getTemperatureString(data.weeklyAverageTemp.toDouble(), settings), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold))]), textAlign: TextAlign.end)),
                           Positioned(top: 80, left: 0, right: 0, child: Center(child: _CircularScoreBadge(score: data.frisbeeScore, rating: data.scoreRating))),
                         ],
                       ),
@@ -126,7 +130,7 @@ class _HomeViewContent extends StatelessWidget {
                               itemBuilder: (context, index) {
                                 return SizedBox(
                                   width: (screenWidth - 40) / 4.5,
-                                  child: _ForecastItem(forecast: activeForecast[index]),
+                                  child: _ForecastItem(forecast: activeForecast[index], settings: settingsService),
                                 );
                               },
                             ),
@@ -170,7 +174,7 @@ class _HomeViewContent extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 12),
                                   Text(data.windDirection, style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 16)),
-                                  Text('${data.windSpeed} mph', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12, fontWeight: FontWeight.w500)),
+                                  Text(UnitConversion.getSpeedString(data.windSpeed.toDouble(), settings), style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12, fontWeight: FontWeight.w500)),
                                 ],
                               ),
                             ),
@@ -187,7 +191,7 @@ class _HomeViewContent extends StatelessWidget {
                                       width: double.infinity,
                                       child: CustomPaint(
                                         painter: _GraphPainter(
-                                          values: activeWind,
+                                          values: activeWind.map((speed) => UnitConversion.convertSpeed(speed.toDouble(), settings).round()).toList(),
                                           times: activeTimes,
                                         ),
                                       ),
@@ -234,56 +238,57 @@ class _HomeViewContent extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: _GlassCard(
-                              gradient: const LinearGradient(colors: [Color(0xFF5B4265), Color(0xFF3D2D44)]),
-                              padding: const EdgeInsets.all(20),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: const [Icon(Icons.wb_sunny, color: Colors.white70, size: 18), SizedBox(width: 8), Text('UV Index', style: headerStyle)]
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text('${data.uvIndex}', style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold)),
-                                  Text(_getUvDescription(data.uvIndex), style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14, fontWeight: FontWeight.w500)),
-                                  
-                                  const Spacer(), 
-                                  LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      double uvPercent = (data.uvIndex / 11.0).clamp(0.0, 1.0);
-                                      return Stack(
-                                        clipBehavior: Clip.none,
-                                        children: [
-                                          Container(
-                                            height: 6,
-                                            width: double.infinity,
-                                            decoration: BoxDecoration(
-                                              borderRadius: BorderRadius.circular(3),
-                                              gradient: const LinearGradient(
-                                                colors: [Colors.green, Colors.yellow, Colors.orange, Colors.red, Colors.purple],
+                          if (settings.enableUVWidget)
+                            Expanded(
+                              child: _GlassCard(
+                                gradient: const LinearGradient(colors: [Color(0xFF5B4265), Color(0xFF3D2D44)]),
+                                padding: const EdgeInsets.all(20),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: const [Icon(Icons.wb_sunny, color: Colors.white70, size: 18), SizedBox(width: 8), Text('UV Index', style: headerStyle)]
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text('${data.uvIndex}', style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold)),
+                                    Text(_getUvDescription(data.uvIndex), style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14, fontWeight: FontWeight.w500)),
+                                    
+                                    const Spacer(), 
+                                    LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        double uvPercent = (data.uvIndex / 11.0).clamp(0.0, 1.0);
+                                        return Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            Container(
+                                              height: 6,
+                                              width: double.infinity,
+                                              decoration: BoxDecoration(
+                                                borderRadius: BorderRadius.circular(3),
+                                                gradient: const LinearGradient(
+                                                  colors: [Colors.green, Colors.yellow, Colors.orange, Colors.red, Colors.purple],
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                          Positioned(
-                                            left: constraints.maxWidth * uvPercent - 4,
-                                            top: -3,
-                                            child: Container(
-                                              width: 8, height: 12,
-                                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.black26, width: 1)),
-                                            ),
-                                          )
-                                        ],
-                                      );
-                                    },
-                                  ),
-                                ],
+                                            Positioned(
+                                              left: constraints.maxWidth * uvPercent - 4,
+                                              top: -3,
+                                              child: Container(
+                                                width: 8, height: 12,
+                                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.black26, width: 1)),
+                                              ),
+                                            )
+                                          ],
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 16),
+                          if (settings.enableUVWidget) const SizedBox(width: 16),
                           
                           Expanded(
                             child: _GlassCard(
@@ -382,8 +387,9 @@ class _GlassCard extends StatelessWidget {
 }
 
 class _ForecastItem extends StatelessWidget {
-  const _ForecastItem({required this.forecast});
+  const _ForecastItem({required this.forecast, required this.settings});
   final HourlyForecast forecast;
+  final SettingsService settings;
 
   IconData get icon {
     switch (forecast.iconType) {
@@ -416,7 +422,7 @@ class _ForecastItem extends StatelessWidget {
         const SizedBox(height: 6),
         Icon(icon, color: iconColor, size: 48),
         const SizedBox(height: 6),
-        Text('${forecast.temperature}°', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+        Text(UnitConversion.getTemperatureString(forecast.temperature.toDouble(), settings.state), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(height: 2),
         Text('${forecast.rainChance}%', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 11, fontWeight: FontWeight.w600)),
       ],

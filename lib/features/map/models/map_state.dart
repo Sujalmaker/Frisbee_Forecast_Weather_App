@@ -1,3 +1,6 @@
+import '../../../core/services/unit_conversion.dart';
+import '../../settings/models/settings_state.dart';
+
 enum MapMetric {
   frisbeeScore,
   precipitation,
@@ -30,9 +33,9 @@ enum MapMetric {
       case precipitation:
         return 'Chance of rain';
       case windSpeed:
-        return 'Wind speed in mph';
+        return 'Wind speed';
       case temperature:
-        return 'Air temperature in °C';
+        return 'Air temperature';
       case uvIndex:
         return 'UV radiation level (0–11)';
       case pollen:
@@ -102,7 +105,7 @@ class PlayingField {
     );
   }
 
-  String metricText(MapMetric metric) {
+  String metricText(MapMetric metric, SettingsState settings) {
     switch (metric) {
       case MapMetric.frisbeeScore:
         return frisbeeScore?.toStringAsFixed(1) ?? '--';
@@ -112,11 +115,11 @@ class PlayingField {
             : '--';
       case MapMetric.windSpeed:
         return windSpeedMph != null
-            ? '${windSpeedMph!.toStringAsFixed(0)}mph'
+            ? UnitConversion.getSpeedString(windSpeedMph!, settings)
             : '--';
       case MapMetric.temperature:
         return temperatureC != null
-            ? '${temperatureC!.toStringAsFixed(0)}°C'
+            ? UnitConversion.getTemperatureString(temperatureC!, settings)
             : '--';
       case MapMetric.uvIndex:
         return uvIndex != null ? 'UV${uvIndex!.toStringAsFixed(0)}' : '--';
