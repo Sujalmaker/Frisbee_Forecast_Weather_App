@@ -5,6 +5,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/services/weather_service.dart';
+import '../../calendar/view_models/calendar_view_model.dart';
+import '../../calendar/views/new_event_view.dart';
 import '../../settings/models/settings_state.dart';
 import '../../settings/services/settings_service.dart';
 import '../models/map_state.dart';
@@ -14,11 +16,15 @@ class MapView extends StatefulWidget {
   const MapView({
     required this.settingsService,
     required this.weatherService,
+    required this.calendarViewModel,
+    required this.onEventCreated,
     super.key,
   });
 
   final SettingsService settingsService;
   final WeatherService weatherService;
+  final CalendarViewModel calendarViewModel;
+  final VoidCallback onEventCreated;
 
   @override
   State<MapView> createState() => _MapViewState();
@@ -69,6 +75,22 @@ class _MapViewState extends State<MapView> {
         _mapController.move(LatLng(field.lat, field.lng), 15.5);
       }
     });
+  }
+
+  Future<void> _scheduleGame(BuildContext ctx, PlayingField field) async {
+    final event = await Navigator.push(
+      ctx,
+      MaterialPageRoute(
+        builder: (_) => NewEventView(
+          settingsService: widget.settingsService,
+          initialLocation: field.name,
+        ),
+      ),
+    );
+    if (event != null) {
+      widget.calendarViewModel.addEvent(event);
+      widget.onEventCreated();
+    }
   }
 
   void _openMetricMenu(BuildContext ctx) {
@@ -226,6 +248,16 @@ class _MapViewState extends State<MapView> {
                       ],
                     ),
                   ),
+
+                  // Schedule button — appears when a field is selected
+                  if (selected != null)
+                    Positioned(
+                      left: 12,
+                      bottom: 16,
+                      child: _ScheduleButton(
+                        onTap: () => _scheduleGame(context, selected),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -570,6 +602,56 @@ class _MapIconButton extends StatelessWidget {
                 icon,
                 color: Colors.white.withValues(alpha: 0.82),
                 size: 22,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Schedule button ──────────────────────────────────────────────────────────
+
+class _ScheduleButton extends StatelessWidget {
+  const _ScheduleButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Material(
+          color: const Color(0xFFFF8A3D).withValues(alpha: 0.88),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.25),
+                ),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.calendar_month_rounded, color: Colors.white, size: 18),
+                  SizedBox(width: 8),
+                  Text(
+                    'Schedule a Game',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

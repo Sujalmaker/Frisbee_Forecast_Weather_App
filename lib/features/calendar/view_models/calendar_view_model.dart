@@ -32,7 +32,7 @@ class CalendarViewModel extends ChangeNotifier {
           .cast<Map<String, dynamic>>()
           .map(CalendarEvent.fromJson)
           .toList();
-      _state = CalendarState(events: list);
+      _state = CalendarState(events: _sorted(list));
       notifyListeners();
       refreshAllEventWeather();
     } catch (e) {
@@ -97,8 +97,21 @@ class CalendarViewModel extends ChangeNotifier {
     }
   }
 
+  /// Returns [events] sorted ascending by date+time (soonest first).
+  static List<CalendarEvent> _sorted(List<CalendarEvent> events) {
+    final copy = List<CalendarEvent>.from(events);
+    copy.sort((a, b) {
+      final dateCompare = a.date.compareTo(b.date);
+      if (dateCompare != 0) return dateCompare;
+      final aMinutes = a.time.hour * 60 + a.time.minute;
+      final bMinutes = b.time.hour * 60 + b.time.minute;
+      return aMinutes.compareTo(bMinutes);
+    });
+    return copy;
+  }
+
   void addEvent(CalendarEvent newEvent) {
-    final updatedList = List<CalendarEvent>.from(_state.events)..add(newEvent);
+    final updatedList = _sorted([..._state.events, newEvent]);
     _state = CalendarState(events: updatedList);
     notifyListeners();
     _save();

@@ -54,6 +54,8 @@ class _MainLayoutState extends State<MainLayout> {
       MapView(
         settingsService: widget.settingsService,
         weatherService: _weatherService,
+        calendarViewModel: _calendarViewModel,
+        onEventCreated: () => setState(() => _currentIndex = 2),
       ),
       CalendarView(
         viewModel: _calendarViewModel,
