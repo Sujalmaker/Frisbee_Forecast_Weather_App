@@ -8,23 +8,29 @@ import '../models/calendar_event.dart';
 import '../../settings/services/settings_service.dart';
 
 class NewEventView extends StatefulWidget {
-  const NewEventView({super.key, required this.settingsService});
+  const NewEventView({
+    super.key,
+    required this.settingsService,
+    this.initialLocation,
+  });
 
   final SettingsService settingsService;
+
+  /// When launched from the map, pre-selects this field in the location picker.
+  final String? initialLocation;
 
   @override
   State<NewEventView> createState() => _NewEventViewState();
 }
 
 class _NewEventViewState extends State<NewEventView> {
-  // --- CHANGED: Using a single CalendarEvent object instead of separate primitive fields ---
   late CalendarEvent _currentEvent;
 
   @override
   void initState() {
     super.initState();
     _currentEvent = CalendarEvent(
-      location: 'Jesus Green',
+      location: widget.initialLocation ?? 'Jesus Green',
       date: DateTime.now(),
       time: const TimeOfDay(hour: 8, minute: 0),
     );
