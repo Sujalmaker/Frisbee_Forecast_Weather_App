@@ -29,6 +29,7 @@ class _BarScoreChartState extends State<BarScoreChart> {
 
   List<double>? _scores;
   bool _loading = false;
+  bool _outOfRange = false;
 
   @override
   void initState() {
@@ -56,7 +57,21 @@ class _BarScoreChartState extends State<BarScoreChart> {
     final field = FieldRepository.findByName(widget.selectedLocation);
     if (field == null) return;
 
-    setState(() => _loading = true);
+    if (!WeatherService.isWithinForecastWindow(widget.selectedDate)) {
+      if (mounted) {
+        setState(() {
+          _scores = null;
+          _loading = false;
+          _outOfRange = true;
+        });
+      }
+      return;
+    }
+
+    setState(() {
+      _loading = true;
+      _outOfRange = false;
+    });
 
     try {
       final scores = await locator<WeatherService>().fetchDayScores(
@@ -86,6 +101,26 @@ class _BarScoreChartState extends State<BarScoreChart> {
 
   @override
   Widget build(BuildContext context) {
+    if (_outOfRange) {
+      return SizedBox(
+        height: 140,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              'Forecast not available for this date.\nWe can only see up to ${WeatherService.forecastHorizonDays} days ahead.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.6),
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     if (_loading || _scores == null) {
       return const SizedBox(
         height: 140,

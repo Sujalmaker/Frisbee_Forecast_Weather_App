@@ -19,9 +19,24 @@ class _CacheEntry {
 class WeatherService {
   WeatherService({required ApiClient apiClient}) : _apiClient = apiClient;
 
+  /// Open-Meteo's forecast endpoint reliably extends about two weeks ahead.
+  /// Callers should refuse to fetch beyond this horizon (or before today).
+  static const int forecastHorizonDays = 14;
+
+  /// True if [date] falls within the API's reliable forecast window
+  /// (today through [forecastHorizonDays] days from today, inclusive).
+  static bool isWithinForecastWindow(DateTime date) {
+    final today = DateTime.now();
+    final today0 = DateTime(today.year, today.month, today.day);
+    final date0 = DateTime(date.year, date.month, date.day);
+    final diff = date0.difference(today0).inDays;
+    return diff >= 0 && diff <= forecastHorizonDays;
+  }
+
   final ApiClient _apiClient;
   final Map<String, _CacheEntry> _cache = {};
   final Map<String, List<double>> _dayScoreCache = {};
+  final Map<String, WeatherData> _hourCache = {};
 
   String _key(double lat, double lng) =>
       '${lat.toStringAsFixed(4)},${lng.toStringAsFixed(4)}';
@@ -134,6 +149,9 @@ class WeatherService {
     DateTime date,
     SettingsState settings,
   ) async {
+    if (!isWithinForecastWindow(date)) {
+      throw StateError('Date $date is outside the $forecastHorizonDays-day forecast window');
+    }
     final dateStr =
         '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
     final cacheKey = '${_key(lat, lng)},$dateStr';
@@ -169,6 +187,53 @@ class WeatherService {
     });
     _dayScoreCache[cacheKey] = scores;
     return scores;
+  }
+
+  /// Fetches the forecasted weather snapshot at a specific hour on a specific
+  /// date for the given location. Throws if [when] is outside the forecast
+  /// window — call [isWithinForecastWindow] first.
+  Future<WeatherData> fetchForDateTime(
+    double lat,
+    double lng,
+    DateTime when,
+  ) async {
+    if (!isWithinForecastWindow(when)) {
+      throw StateError('Date $when is outside the $forecastHorizonDays-day forecast window');
+    }
+
+    final dateStr =
+        '${when.year}-${when.month.toString().padLeft(2, '0')}-${when.day.toString().padLeft(2, '0')}';
+    final cacheKey = '${_key(lat, lng)},$dateStr,${when.hour}';
+    final cached = _hourCache[cacheKey];
+    if (cached != null) return cached;
+
+    final body = await _apiClient.get('forecast', queryParameters: {
+      'latitude': lat.toString(),
+      'longitude': lng.toString(),
+      'hourly': 'temperature_2m,wind_speed_10m,wind_direction_10m,precipitation_probability,uv_index,is_day',
+      'wind_speed_unit': 'mph',
+      'timezone': 'Europe/London',
+      'start_date': dateStr,
+      'end_date': dateStr,
+    }) as Map<String, dynamic>;
+
+    final hourly = body['hourly'] as Map<String, dynamic>;
+    final times = (hourly['time'] as List).cast<String>();
+
+    int idx = times.indexWhere((t) => DateTime.parse(t).hour == when.hour);
+    if (idx < 0) idx = 0;
+
+    final data = WeatherData(
+      temperatureC: (hourly['temperature_2m'][idx] as num).toDouble(),
+      windSpeedMph: (hourly['wind_speed_10m'][idx] as num).toDouble(),
+      windDirectionDegrees: (hourly['wind_direction_10m'][idx] as num).toDouble(),
+      precipitationProbabilityPct: (hourly['precipitation_probability'][idx] as num).toDouble(),
+      uvIndex: (hourly['uv_index'][idx] as num).toDouble(),
+      isDay: (hourly['is_day'][idx] as num) == 1,
+    );
+
+    _hourCache[cacheKey] = data;
+    return data;
   }
 
   Map<String, WeatherData>? _allFromCache(

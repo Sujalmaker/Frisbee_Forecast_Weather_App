@@ -58,8 +58,22 @@ class CalendarViewModel extends ChangeNotifier {
       final playingField = FieldRepository.findByName(currentEvent.location);
       if (playingField == null) continue;
 
+      final eventDateTime = DateTime(
+        currentEvent.date.year,
+        currentEvent.date.month,
+        currentEvent.date.day,
+        currentEvent.time.hour,
+        currentEvent.time.minute,
+      );
+
+      if (!WeatherService.isWithinForecastWindow(eventDateTime)) continue;
+
       try {
-        final freshWeather = await _weatherService.fetch(playingField.lat, playingField.lng);
+        final freshWeather = await _weatherService.fetchForDateTime(
+          playingField.lat,
+          playingField.lng,
+          eventDateTime,
+        );
 
         updatedList[i] = CalendarEvent(
           location: currentEvent.location,
