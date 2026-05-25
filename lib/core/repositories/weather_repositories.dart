@@ -1,5 +1,8 @@
 import '../services/api_client.dart';
 import '../../features/home/models/home_summary.dart';
+import '../services/weather_service.dart';
+import '../../features/settings/models/settings_state.dart';
+import '../models/weather_data.dart';
 
 class WeatherRepository {
   // Cambridge Coordinates
@@ -10,7 +13,7 @@ class WeatherRepository {
 
   WeatherRepository({required ApiClient apiClient}) : _apiClient = apiClient;
 
-  Future<HomeSummary> getHomeSummary() async {
+  Future<HomeSummary> getHomeSummary(SettingsState settings) async {
     try {
       // Fetch raw data from Open-Meteo
       final rawData = await _apiClient.get(
@@ -81,20 +84,36 @@ class WeatherRepository {
 
     // Return full summary
     final currentWindSpeed = (current['wind_speed_10m'] as num).round();
-    final scoreData = _calculateFrisbeeScore(
-      windMph: (current['wind_speed_10m'] as num).toDouble(),
-      rainChancePct: upcomingForecast.first.rainChance.toDouble(),
-      tempC: (current['temperature_2m'] as num).toDouble(),
+    
+    final currentWeatherData = WeatherData(
+      temperatureC: (current['temperature_2m'] as num).toDouble(),
+      windSpeedMph: (current['wind_speed_10m'] as num).toDouble(),
+      windDirectionDegrees: (current['wind_direction_10m'] as num).toDouble(),
+      precipitationProbabilityPct: upcomingForecast.first.rainChance.toDouble(),
       uvIndex: (current['uv_index'] as num).toDouble(),
       isDay: current['is_day'] == 1,
     );
+
+    final rawScore = WeatherService.computeFrisbeeScore(currentWeatherData, settings);
+    final int calculatedFrisbeeScore = rawScore.round();
+
+    String newScoreRating;
+    if (calculatedFrisbeeScore >= 8) {
+      newScoreRating = 'EXCELLENT';
+    } else if (calculatedFrisbeeScore >= 5) {
+      newScoreRating = 'GOOD';
+    } else if (calculatedFrisbeeScore >= 3) {
+      newScoreRating = 'FAIR';
+    } else {
+      newScoreRating = 'POOR';
+    }
 
     return HomeSummary(
       temperature: (current['temperature_2m'] as num).round(),
       weatherDescription: _mapWeatherCodeToDescription(current['weather_code']),
       weeklyAverageTemp: 14,
-      frisbeeScore: scoreData['score'],
-      scoreRating: scoreData['rating'],
+      frisbeeScore: calculatedFrisbeeScore,
+      scoreRating: newScoreRating,
       uvIndex: (current['uv_index'] as num).toDouble(),
       humidity: (current['relative_humidity_2m'] as num).round(),
       hourlyForecast: upcomingForecast,
@@ -112,67 +131,6 @@ class WeatherRepository {
   }
 
   // HELPER METHODS
-
-  Map<String, dynamic> _calculateFrisbeeScore({
-    required double windMph,
-    required double rainChancePct,
-    required double tempC,
-    required double uvIndex,
-    required bool isDay,
-  }) {
-    if (!isDay) return {'score': 0, 'rating': 'Poor'};
-
-    double windScore = _windScore(windMph);
-    double rainScore = _rainScore(rainChancePct);
-    double tempScore = _tempScore(tempC);
-    double uvScore   = _uvScore(uvIndex);
-
-    // Fixed base weights: wind and rain matter most for frisbee
-    double raw = windScore * 0.35 + rainScore * 0.35 + tempScore * 0.20 + uvScore * 0.10;
-    int score = raw.round().clamp(0, 10);
-
-    String rating;
-    if (score >= 8) rating = 'Excellent';
-    else if (score >= 6) rating = 'Good';
-    else if (score >= 4) rating = 'Fair';
-    else rating = 'Poor';
-
-    return {'score': score, 'rating': rating};
-  }
-
-  double _windScore(double mph) {
-    if (mph <= 3)  return 7.0;
-    if (mph <= 12) return 10.0;
-    if (mph <= 18) return 6.0;
-    if (mph <= 24) return 3.0;
-    return 0.0;
-  }
-
-  double _rainScore(double pct) {
-    if (pct <= 10) return 10.0;
-    if (pct <= 25) return 7.0;
-    if (pct <= 45) return 4.0;
-    if (pct <= 70) return 1.0;
-    return 0.0;
-  }
-
-  double _tempScore(double c) {
-    if (c >= 16 && c <= 22) return 10.0;
-    if ((c >= 12 && c < 16) || (c > 22 && c <= 27)) return 8.0;
-    if ((c >= 7  && c < 12) || (c > 27 && c <= 31)) return 5.0;
-    if ((c >= 2  && c <  7) || (c > 31 && c <= 36)) return 2.0;
-    return 0.0;
-  }
-
-  double _uvScore(double uv) {
-    if (uv <= 3)  return 10.0;
-    if (uv <= 6)  return 8.0;
-    if (uv <= 8)  return 5.0;
-    if (uv <= 10) return 2.0;
-    return 0.0;
-  }
-
-  /// Converts wind to tips
   String _getTipForConditions(int windMph) {
     if (windMph > 15) {
       return 'High winds! Keep throws low and flat. Forehands cut through the wind better.';
@@ -183,7 +141,6 @@ class WeatherRepository {
     }
   }
 
-  /// Converts degree measurement to compass direction
   String _getWindDirectionString(num degrees) {
     const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
     int index = ((degrees + 11.25) % 360 / 22.5).floor();
@@ -199,7 +156,6 @@ class WeatherRepository {
     return isDay ? WeatherIconType.sun : WeatherIconType.night;
   }
 
-  /// Maps Open-Meteo WMO codes to readable description
   String _mapWeatherCodeToDescription(int code) {
     if (code == 0) return 'Clear Sky';
     if (code <= 3) return 'Partly Cloudy';

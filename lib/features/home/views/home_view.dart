@@ -22,6 +22,7 @@ class HomeView extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (_) => HomeViewModel(
         repository: locator<WeatherRepository>(),
+        settingsService: settingsService,
       ),
       child: _HomeViewContent(settingsService: settingsService),
     );
