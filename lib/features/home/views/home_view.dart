@@ -178,11 +178,17 @@ class _HomeViewContent extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 20),
+                            
+                            Container(
+                              width: 1,
+                              margin: const EdgeInsets.symmetric(horizontal: 16),
+                              color: Colors.white.withValues(alpha: 0.15),
+                            ),
+                            
                             Expanded(
                               flex: 6,
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center, 
                                 children: [
                                   Text(viewModel.showSevenDay ? 'Daily Max Wind' : 'Hourly Forecast', style: headerStyle),
                                   const SizedBox(height: 12),
@@ -472,7 +478,6 @@ class _CompassPainter extends CustomPainter {
       canvas.drawLine(p1, p2, tickPaint);
     }
 
-    // NESW labels — placed just inside the tick ring
     final labelRadius = size.width / 2 - 16;
     const labels = ['N', 'E', 'S', 'W'];
     const angles = [-pi / 2, 0.0, pi / 2, pi];
@@ -517,7 +522,6 @@ class _GraphPainter extends CustomPainter {
     int maxWind = values.reduce((a, b) => a > b ? a : b);
     int maxScale = maxWind <= 15 ? 15 : ((maxWind + 9) ~/ 10) * 10;
 
-    // Y-axis labels only — no grid lines
     for (int i = 0; i <= 3; i++) {
       final yVal = maxScale - (i * (maxScale ~/ 3));
       final dy = (i / 3) * graphHeight;
@@ -528,7 +532,6 @@ class _GraphPainter extends CustomPainter {
     int dataPoints = values.length - 1;
     if (dataPoints <= 0) return;
 
-    // X-axis time labels
     int labelInterval = dataPoints >= 12 ? 3 : 1;
     for (int i = labelInterval; i <= dataPoints; i += labelInterval) {
       final dx = leftLabelOffset + (i / dataPoints) * graphWidth;
@@ -537,7 +540,6 @@ class _GraphPainter extends CustomPainter {
       tp.paint(canvas, Offset(dx - tp.width / 2, graphHeight + 4));
     }
 
-    // Build the line path
     final linePath = Path();
     final points = <Offset>[];
     for (int i = 0; i < values.length; i++) {
@@ -547,7 +549,6 @@ class _GraphPainter extends CustomPainter {
       i == 0 ? linePath.moveTo(x, y) : linePath.lineTo(x, y);
     }
 
-    // Filled area under the line with vertical gradient
     final fillPath = Path()..addPath(linePath, Offset.zero)
       ..lineTo(points.last.dx, graphHeight)
       ..lineTo(points.first.dx, graphHeight)
@@ -566,7 +567,6 @@ class _GraphPainter extends CustomPainter {
         ).createShader(Rect.fromLTWH(0, 0, size.width, graphHeight)),
     );
 
-    // Line on top
     canvas.drawPath(
       linePath,
       Paint()
