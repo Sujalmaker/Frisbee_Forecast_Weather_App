@@ -77,7 +77,10 @@ class HourlyForecast {
 }
 
 enum WeatherIconType {
+  sun,
+  night,
+  partlyCloudy,
+  cloudy,
   rain,
   storm,
-  sun,
 }

@@ -387,12 +387,25 @@ class _ForecastItem extends StatelessWidget {
 
   IconData get icon {
     switch (forecast.iconType) {
-      case WeatherIconType.rain: return Icons.cloudy_snowing;
-      case WeatherIconType.storm: return Icons.thunderstorm_outlined;
-      case WeatherIconType.sun: return Icons.wb_sunny_outlined;
+      case WeatherIconType.sun:          return Icons.wb_sunny_outlined;
+      case WeatherIconType.night:        return Icons.nightlight_round;
+      case WeatherIconType.partlyCloudy: return Icons.wb_cloudy;
+      case WeatherIconType.cloudy:       return Icons.cloud_outlined;
+      case WeatherIconType.rain:         return Icons.cloudy_snowing;
+      case WeatherIconType.storm:        return Icons.thunderstorm_outlined;
     }
   }
-  Color get iconColor => forecast.iconType == WeatherIconType.sun ? Colors.amber : Colors.white70;
+
+  Color get iconColor {
+    switch (forecast.iconType) {
+      case WeatherIconType.sun:          return Colors.amber;
+      case WeatherIconType.night:        return const Color(0xFFB0C4DE);
+      case WeatherIconType.partlyCloudy: return Colors.white70;
+      case WeatherIconType.cloudy:       return Colors.white54;
+      case WeatherIconType.rain:         return const Color(0xFF90CAF9);
+      case WeatherIconType.storm:        return Colors.white70;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -451,6 +464,28 @@ class _CompassPainter extends CustomPainter {
       final p1 = Offset(center.dx + (radius - 10) * cos(angle), center.dy + (radius - 10) * sin(angle));
       final p2 = Offset(center.dx + radius * cos(angle), center.dy + radius * sin(angle));
       canvas.drawLine(p1, p2, tickPaint);
+    }
+
+    // NESW labels — placed just inside the tick ring
+    const labelRadius = 52.0;
+    const labels = ['N', 'E', 'S', 'W'];
+    const angles = [-pi / 2, 0.0, pi / 2, pi];
+    for (int i = 0; i < 4; i++) {
+      final isNorth = labels[i] == 'N';
+      final tp = TextPainter(
+        text: TextSpan(
+          text: labels[i],
+          style: TextStyle(
+            color: isNorth ? Colors.redAccent : Colors.white70,
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final x = center.dx + labelRadius * cos(angles[i]) - tp.width / 2;
+      final y = center.dy + labelRadius * sin(angles[i]) - tp.height / 2;
+      tp.paint(canvas, Offset(x, y));
     }
   }
   @override

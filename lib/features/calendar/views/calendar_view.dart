@@ -1,3 +1,5 @@
+import 'dart:math' show pi, cos, sin;
+
 import 'package:flutter/material.dart';
 
 import '../../settings/services/settings_service.dart';
@@ -138,16 +140,22 @@ class CalendarView extends StatelessWidget {
                                 // RIGHT COLUMN: Beautiful Custom Animated Compass Wind Indicator
                                 Column(
                                   children: [
-                                    Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        const Icon(Icons.explore_outlined, size: 48, color: Colors.white70), // Compass base dial
-                                        // Rotate the arrow icon dynamically based on the parsed wind text value!
-                                        Transform.rotate(
-                                          angle: (parsedWindDegrees ?? 0) * (3.141592653589793 / 180),
-                                          child: const Icon(Icons.navigation, size: 24, color: Colors.white),
-                                        ),
-                                      ],
+                                    SizedBox(
+                                      width: 48,
+                                      height: 48,
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          CustomPaint(
+                                            size: const Size(48, 48),
+                                            painter: _MiniCompassPainter(),
+                                          ),
+                                          Transform.rotate(
+                                            angle: (parsedWindDegrees ?? 0) * (pi / 180),
+                                            child: const Icon(Icons.navigation, size: 22, color: Colors.white),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                     const Text('High', style: TextStyle(fontSize: 12)),
                                   ],
@@ -196,4 +204,36 @@ class CalendarView extends StatelessWidget {
       ),
     ); // Scaffold
   }
+}
+
+class _MiniCompassPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 2;
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = Colors.white24
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+
+    final tickPaint = Paint()
+      ..color = Colors.white54
+      ..strokeWidth = 1.0
+      ..strokeCap = StrokeCap.round;
+
+    for (int i = 0; i < 8; i++) {
+      final angle = i * (pi / 4);
+      final p1 = Offset(center.dx + (radius - 5) * cos(angle), center.dy + (radius - 5) * sin(angle));
+      final p2 = Offset(center.dx + radius * cos(angle), center.dy + radius * sin(angle));
+      canvas.drawLine(p1, p2, tickPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

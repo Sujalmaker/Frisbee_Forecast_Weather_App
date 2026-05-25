@@ -19,7 +19,7 @@ class WeatherRepository {
           'latitude': _cambridgeLat.toString(),
           'longitude': _cambridgeLong.toString(),
           'current': 'temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,uv_index,relative_humidity_2m,is_day',
-          'hourly': 'temperature_2m,precipitation_probability,weather_code,wind_speed_10m',
+          'hourly': 'temperature_2m,precipitation_probability,weather_code,wind_speed_10m,is_day',
           'daily': 'temperature_2m_max,precipitation_probability_max,weather_code,wind_speed_10m_max',
           'wind_speed_unit': 'mph',
           'timezone': 'Europe/London',
@@ -48,7 +48,7 @@ class WeatherRepository {
       upcomingForecast.add(
         HourlyForecast(
           time: i == 0 ? 'Now' : rawTime.substring(11, 16),
-          iconType: _mapWeatherCodeToIcon(hourly['weather_code'][targetIndex]),
+          iconType: _mapWeatherCodeToIcon(hourly['weather_code'][targetIndex], isDay: hourly['is_day'][targetIndex] == 1),
           temperature: (hourly['temperature_2m'][targetIndex] as num).round(),
           rainChance: (hourly['precipitation_probability'][targetIndex] as num).round(),
         ),
@@ -190,11 +190,13 @@ class WeatherRepository {
     return directions[index];
   }
 
-  /// Maps Open-Meteo WMO codes to UI icon types
-  WeatherIconType _mapWeatherCodeToIcon(int code) {
-    if (code <= 3) return WeatherIconType.sun;
+  WeatherIconType _mapWeatherCodeToIcon(int code, {bool isDay = true}) {
+    if (code == 0 || code == 1) return isDay ? WeatherIconType.sun : WeatherIconType.night;
+    if (code == 2) return WeatherIconType.partlyCloudy;
+    if (code == 3 || code == 45 || code == 48) return WeatherIconType.cloudy;
     if (code >= 95) return WeatherIconType.storm;
-    return WeatherIconType.rain;
+    if (code >= 51) return WeatherIconType.rain;
+    return isDay ? WeatherIconType.sun : WeatherIconType.night;
   }
 
   /// Maps Open-Meteo WMO codes to readable description
