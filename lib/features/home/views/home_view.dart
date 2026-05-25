@@ -146,7 +146,7 @@ class _HomeViewContent extends StatelessWidget {
                       gradient: const LinearGradient(colors: [Color(0xFF40383D), Color(0xFF4A4345)]),
                       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
                       child: SizedBox(
-                        height: 220,
+                        height: 250,
                         child: Row(
                           children: [
                             Expanded(
