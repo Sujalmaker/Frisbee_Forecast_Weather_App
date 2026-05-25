@@ -5,11 +5,15 @@ class WeatherData {
     required this.temperatureC,
     required this.precipitationProbabilityPct,
     required this.windSpeedMph,
+    required this.windDirectionDegrees,
     required this.uvIndex,
+    required this.isDay,
   });
 
   final double temperatureC;
   final double precipitationProbabilityPct;
   final double windSpeedMph;
+  final double windDirectionDegrees;
   final double uvIndex;
+  final bool isDay;
 }

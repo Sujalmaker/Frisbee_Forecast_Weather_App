@@ -1,8 +1,7 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../models/weather_data.dart';
+import '../services/api_client.dart';
 import '../../features/settings/models/settings_state.dart';
 
 class _CacheEntry {
@@ -16,42 +15,41 @@ class _CacheEntry {
   bool get isStale => DateTime.now().difference(_fetchedAt) > _ttl;
 }
 
-/// Fetches current weather from Open-Meteo
+/// Fetches current weather from Open-Meteo. Single HTTP layer for the whole app.
 class WeatherService {
-  WeatherService({http.Client? client}) : _client = client ?? http.Client();
+  WeatherService({required ApiClient apiClient}) : _apiClient = apiClient;
 
-  static const _baseUrl = 'https://api.open-meteo.com/v1/forecast';
-
-  final http.Client _client;
+  final ApiClient _apiClient;
   final Map<String, _CacheEntry> _cache = {};
+  final Map<String, List<double>> _dayScoreCache = {};
 
   String _key(double lat, double lng) =>
       '${lat.toStringAsFixed(4)},${lng.toStringAsFixed(4)}';
 
-  /// Fetches weather for a single point. Used by Home and Calendar features.
+  static const _queryParams = {
+    'current': 'temperature_2m,wind_speed_10m,wind_direction_10m,is_day',
+    'hourly': 'precipitation_probability,uv_index',
+    'wind_speed_unit': 'mph',
+    'timezone': 'Europe/London',
+    'forecast_days': '1',
+  };
+
   Future<WeatherData> fetch(double lat, double lng) async {
     final key = _key(lat, lng);
     final cached = _cache[key];
     if (cached != null && !cached.isStale) return cached.data;
 
-    final uri = Uri.parse(_baseUrl).replace(
+    final body =
+        await _apiClient.get(
+      'forecast',
       queryParameters: {
         'latitude': lat.toString(),
         'longitude': lng.toString(),
-        'current': 'temperature_2m,precipitation,wind_speed_10m',
-        'hourly': 'precipitation_probability,uv_index',
-        'wind_speed_unit': 'mph',
-        'timezone': 'Europe/London',
-        'forecast_days': '1',
+        ..._queryParams,
       },
-    );
+            )
+            as Map<String, dynamic>;
 
-    final response = await _client.get(uri);
-    if (response.statusCode != 200) {
-      throw Exception('Open-Meteo ${response.statusCode} for ($lat, $lng)');
-    }
-
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
     final data = _parse(body);
     if (data == null) throw Exception('Failed to parse Open-Meteo response');
 
@@ -59,14 +57,11 @@ class WeatherService {
     return data;
   }
 
-  /// Fetches weather for all locations, storing results in per-location cache
-  /// Used in MapView
   Future<Map<String, WeatherData>> fetchMany(
     Map<String, ({double lat, double lng})> locations,
   ) async {
     if (locations.isEmpty) return {};
 
-    // Check if everything is already cached and fresh.
     final cached = _allFromCache(locations);
     if (cached != null) return cached;
 
@@ -74,27 +69,12 @@ class WeatherService {
     final lats = ids.map((id) => locations[id]!.lat.toString()).join(',');
     final lngs = ids.map((id) => locations[id]!.lng.toString()).join(',');
 
-    final uri = Uri.parse(_baseUrl).replace(
-      queryParameters: {
-        'latitude': lats,
-        'longitude': lngs,
-        'current': 'temperature_2m,precipitation,wind_speed_10m',
-        'hourly': 'precipitation_probability,uv_index',
-        'wind_speed_unit': 'mph',
-        'timezone': 'Europe/London',
-        'forecast_days': '1',
-      },
+    final body = await _apiClient.get(
+      'forecast',
+      queryParameters: {'latitude': lats, 'longitude': lngs, ..._queryParams},
     );
 
-    final response = await _client.get(uri);
-    if (response.statusCode != 200) {
-      throw Exception('Open-Meteo batch fetch returned ${response.statusCode}');
-    }
-
-    final body = jsonDecode(response.body);
     final results = <String, WeatherData>{};
-
-    // Multi-location → array response. Single location → object response.
     final list = body is List
         ? body.cast<Map<String, dynamic>>()
         : [body as Map<String, dynamic>];
@@ -127,23 +107,70 @@ class WeatherService {
       });
       if (hourIndex < 0) hourIndex = 0;
 
-      final precipList = (hourly['precipitation_probability'] as List)
-          .cast<num>();
+      final precipList = (hourly['precipitation_probability'] as List).cast<num>();
       final uvList = (hourly['uv_index'] as List).cast<num>();
 
       return WeatherData(
         temperatureC: (current['temperature_2m'] as num).toDouble(),
         windSpeedMph: (current['wind_speed_10m'] as num).toDouble(),
+        windDirectionDegrees: (current['wind_direction_10m'] as num).toDouble(),
         precipitationProbabilityPct: precipList[hourIndex].toDouble(),
         uvIndex: uvList[hourIndex].toDouble(),
+        isDay: current['is_day'] == 1,
       );
-    } catch (_) {
+    } catch (e) {
+      debugPrint('WeatherService._parse failed: $e');
       return null;
     }
   }
 
   /// Returns all results from cache if every location has a fresh entry,
   /// or null if any are missing/stale
+  /// Fetches hourly frisbee scores for every hour of [date] at the given location.
+  /// Returns a list of 24 scores (index 0 = midnight, index 23 = 11 pm).
+  Future<List<double>> fetchDayScores(
+    double lat,
+    double lng,
+    DateTime date,
+    SettingsState settings,
+  ) async {
+    final dateStr =
+        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final cacheKey = '${_key(lat, lng)},$dateStr';
+    if (_dayScoreCache.containsKey(cacheKey)) return _dayScoreCache[cacheKey]!;
+
+    final body = await _apiClient.get('forecast', queryParameters: {
+      'latitude': lat.toString(),
+      'longitude': lng.toString(),
+      'hourly': 'temperature_2m,wind_speed_10m,precipitation_probability,uv_index,is_day',
+      'wind_speed_unit': 'mph',
+      'timezone': 'Europe/London',
+      'start_date': dateStr,
+      'end_date': dateStr,
+    }) as Map<String, dynamic>;
+
+    final hourly = body['hourly'] as Map<String, dynamic>;
+    final temps   = (hourly['temperature_2m'] as List).cast<num>();
+    final winds   = (hourly['wind_speed_10m'] as List).cast<num>();
+    final precips = (hourly['precipitation_probability'] as List).cast<num>();
+    final uvs     = (hourly['uv_index'] as List).cast<num>();
+    final isDays  = (hourly['is_day'] as List).cast<num>();
+
+    final scores = List.generate(temps.length, (i) {
+      final weather = WeatherData(
+        temperatureC: temps[i].toDouble(),
+        windSpeedMph: winds[i].toDouble(),
+        windDirectionDegrees: 0,
+        precipitationProbabilityPct: precips[i].toDouble(),
+        uvIndex: uvs[i].toDouble(),
+        isDay: isDays[i] == 1,
+      );
+      return computeFrisbeeScore(weather, settings);
+    });
+    _dayScoreCache[cacheKey] = scores;
+    return scores;
+  }
+
   Map<String, WeatherData>? _allFromCache(
     Map<String, ({double lat, double lng})> locations,
   ) {
@@ -156,76 +183,72 @@ class WeatherService {
     return result;
   }
 
-  /// Computes a frisbee playability score (0–10) from [weather] conditions,
-  /// weighted by the user's preferences in [settings].
-  ///
-  /// Exposed as a static method so Home, Calendar, and any future feature
-  /// can compute scores without depending on map-specific code.
+  /// Scores frisbee playability 0–10 as a weighted average of four condition
+  /// subscores, each rated against ideal ranges. Darkness hard-gates to 0.
   static double computeFrisbeeScore(
     WeatherData weather,
     SettingsState settings,
   ) {
-    double score = 10.0;
+    if (!weather.isDay) return 0.0;
 
-    // Wind — high wind makes disc unpredictable
-    double windPenalty = 0;
-    if (weather.windSpeedMph >= 25) {
-      windPenalty = 4.0;
-    } else if (weather.windSpeedMph >= 20) {
-      windPenalty = 3.0;
-    } else if (weather.windSpeedMph >= 15) {
-      windPenalty = 2.0;
-    } else if (weather.windSpeedMph >= 10) {
-      windPenalty = 1.0;
-    }
-    score -= windPenalty * _weightFactor(settings.windspeedWeight);
+    final windScore = _windScore(weather.windSpeedMph);
+    final rainScore = _rainScore(weather.precipitationProbabilityPct);
+    final tempScore = _tempScore(weather.temperatureC);
+    final uvScore = _uvScore(weather.uvIndex);
 
-    // Precipitation probability
-    double precipPenalty = 0;
-    if (weather.precipitationProbabilityPct >= 70) {
-      precipPenalty = 4.0;
-    } else if (weather.precipitationProbabilityPct >= 50) {
-      precipPenalty = 2.5;
-    } else if (weather.precipitationProbabilityPct >= 30) {
-      precipPenalty = 1.5;
-    } else if (weather.precipitationProbabilityPct >= 15) {
-      precipPenalty = 0.5;
-    }
-    score -= precipPenalty * _weightFactor(settings.precipitationWeight);
+    // Base weights reflecting frisbee priorities, scaled by user preferences
+    final wWind = 0.35 * _weightFactor(settings.windspeedWeight);
+    final wRain = 0.35 * _weightFactor(settings.precipitationWeight);
+    final wTemp = 0.20 * _weightFactor(settings.temperatureWeight);
+    final wUv  = 0.10 * _weightFactor(settings.uvWeight);
 
-    // Temperature — ideal range is roughly 8–26 °C
-    double tempPenalty = 0;
-    if (weather.temperatureC < 0 || weather.temperatureC > 35) {
-      tempPenalty = 3.0;
-    } else if (weather.temperatureC < 5 || weather.temperatureC > 30) {
-      tempPenalty = 2.0;
-    } else if (weather.temperatureC < 8 || weather.temperatureC > 26) {
-      tempPenalty = 1.0;
-    }
-    score -= tempPenalty * _weightFactor(settings.temperatureWeight);
+    final total = wWind + wRain + wTemp + wUv;
+    if (total == 0) return 0.0;
 
-    // UV — moderate UV is fine; very high UV is harmful for long sessions
-    double uvPenalty = 0;
-    if (weather.uvIndex >= 8) {
-      uvPenalty = 2.0;
-    } else if (weather.uvIndex >= 6) {
-      uvPenalty = 1.0;
-    }
-    score -= uvPenalty * _weightFactor(settings.uvWeight);
+    return ((windScore * wWind + rainScore * wRain + tempScore * wTemp + uvScore * wUv) / total)
+        .clamp(0.0, 10.0);
+  }
 
-    return score.clamp(0.0, 10.0);
+  // 3–12 mph is the sweet spot; calm is fine but slightly less interesting for disc
+  static double _windScore(double mph) {
+    if (mph <= 3)  return 7.0;
+    if (mph <= 12) return 10.0;
+    if (mph <= 18) return 6.0;
+    if (mph <= 24) return 3.0;
+    return 0.0;
+  }
+
+  static double _rainScore(double pct) {
+    if (pct <= 10) return 10.0;
+    if (pct <= 25) return 7.0;
+    if (pct <= 45) return 4.0;
+    if (pct <= 70) return 1.0;
+    return 0.0;
+  }
+
+  // UK-tuned: 16–22 °C is ideal for sustained outdoor play
+  static double _tempScore(double c) {
+    if (c >= 16 && c <= 22) return 10.0;
+    if ((c >= 12 && c < 16) || (c > 22 && c <= 27)) return 8.0;
+    if ((c >= 7  && c < 12) || (c > 27 && c <= 31)) return 5.0;
+    if ((c >= 2  && c <  7) || (c > 31 && c <= 36)) return 2.0;
+    return 0.0;
+  }
+
+  static double _uvScore(double uv) {
+    if (uv <= 3)  return 10.0;
+    if (uv <= 6)  return 8.0;
+    if (uv <= 8)  return 5.0;
+    if (uv <= 10) return 2.0;
+    return 0.0;
   }
 
   static double _weightFactor(FrisbeeScoreSliderWeight weight) {
     switch (weight) {
-      case FrisbeeScoreSliderWeight.disabled:
-        return 0.0;
-      case FrisbeeScoreSliderWeight.low:
-        return 0.5;
-      case FrisbeeScoreSliderWeight.medium:
-        return 1.0;
-      case FrisbeeScoreSliderWeight.high:
-        return 1.5;
+      case FrisbeeScoreSliderWeight.disabled: return 0.0;
+      case FrisbeeScoreSliderWeight.low:      return 0.5;
+      case FrisbeeScoreSliderWeight.medium:   return 1.0;
+      case FrisbeeScoreSliderWeight.high:     return 1.5;
     }
   }
 }

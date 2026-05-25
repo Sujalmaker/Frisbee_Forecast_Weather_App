@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
-import 'dart:math';
+
+import '../../../core/services/weather_service.dart';
+import '../../../features/map/repositories/field_repository.dart';
+import '../../../features/settings/services/settings_service.dart';
+import '../../../locator.dart';
 
 class BarScoreChart extends StatefulWidget {
   final DateTime selectedDate;
-  // --- ADDED missing variables to constructor ---
   final TimeOfDay selectedTime;
-  final String selectedLocation; 
+  final String selectedLocation;
+  final SettingsService settingsService;
 
   const BarScoreChart({
-    super.key, 
+    super.key,
     required this.selectedDate,
     required this.selectedTime,
     required this.selectedLocation,
+    required this.settingsService,
   });
 
   @override
@@ -19,19 +24,26 @@ class BarScoreChart extends StatefulWidget {
 }
 
 class _BarScoreChartState extends State<BarScoreChart> {
-  late ScrollController _scrollController;
   final double _itemWidth = 56.0;
+  late ScrollController _scrollController;
+
+  List<double>? _scores;
+  bool _loading = false;
 
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController(initialScrollOffset: 7 * _itemWidth);
+    _fetchScores();
+  }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients && _scrollController.offset == 0.0) {
-        _scrollController.jumpTo(7 * _itemWidth);
-      }
-    });
+  @override
+  void didUpdateWidget(BarScoreChart old) {
+    super.didUpdateWidget(old);
+    if (old.selectedDate != widget.selectedDate ||
+        old.selectedLocation != widget.selectedLocation) {
+      _fetchScores();
+    }
   }
 
   @override
@@ -40,21 +52,32 @@ class _BarScoreChartState extends State<BarScoreChart> {
     super.dispose();
   }
 
-  // --- CHANGED to accept location and factor it into the score ---
-  int getFrisbeeScore(DateTime date, TimeOfDay time, String location) {
-    // Adding the location's hashcode makes the score dynamically change based on location chosen!
-    int seed = date.day + time.hour + location.hashCode;
-    var random = Random(seed);
-    return random.nextInt(11);
+  Future<void> _fetchScores() async {
+    final field = FieldRepository.findByName(widget.selectedLocation);
+    if (field == null) return;
+
+    setState(() => _loading = true);
+
+    try {
+      final scores = await locator<WeatherService>().fetchDayScores(
+        field.lat,
+        field.lng,
+        widget.selectedDate,
+        widget.settingsService.state,
+      );
+      if (mounted) setState(() { _scores = scores; _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
-  Color _getScoreColor(int score) {
+  Color _scoreColor(double score) {
     if (score >= 7) return const Color(0xFF42983A);
     if (score >= 4) return const Color(0xFFBC9C0A);
     return const Color(0xFFC6290D);
   }
 
-  String _getScoreLabel(int score) {
+  String _scoreLabel(double score) {
     if (score >= 9) return 'Great';
     if (score >= 7) return 'Good';
     if (score >= 4) return 'Fair';
@@ -63,44 +86,42 @@ class _BarScoreChartState extends State<BarScoreChart> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loading || _scores == null) {
+      return const SizedBox(
+        height: 140,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return SizedBox(
       height: 140,
       child: ListView.builder(
         controller: _scrollController,
         scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.hardEdge, 
-        itemCount: 24, 
+        clipBehavior: Clip.hardEdge,
+        itemCount: _scores!.length,
         itemBuilder: (context, index) {
           final time = TimeOfDay(hour: index, minute: 0);
-          // --- CHANGED to pass location into the scoring function ---
-          final score = getFrisbeeScore(widget.selectedDate, time, widget.selectedLocation);
-          
-          return SizedBox(
-            width: _itemWidth, 
-            child: _buildBarColumn(time, score),
-          );
+          final score = _scores![index];
+          return SizedBox(width: _itemWidth, child: _buildBarColumn(time, score));
         },
       ),
     );
   }
 
-  Widget _buildBarColumn(TimeOfDay time, int score) {
+  Widget _buildBarColumn(TimeOfDay time, double score) {
     const double barHeight = 70.0;
-    
     final formattedTime = '${time.hour.toString().padLeft(2, '0')}:00';
-    final fillRatio = (score+1) / 11.0; 
-    final color = _getScoreColor(score);
-    final label = _getScoreLabel(score);
+    final fillRatio = (score + 1) / 11.0;
+    final color = _scoreColor(score);
+    final label = _scoreLabel(score);
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         Text(
           formattedTime,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.7),
-            fontSize: 12,
-          ),
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12),
         ),
         const SizedBox(height: 8),
         Container(
@@ -114,10 +135,7 @@ class _BarScoreChartState extends State<BarScoreChart> {
           child: Container(
             width: 4,
             height: barHeight * fillRatio,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(2),
-            ),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
           ),
         ),
         const SizedBox(height: 8),
