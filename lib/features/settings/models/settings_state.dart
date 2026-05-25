@@ -1,7 +1,15 @@
 enum TemperatureUnit {
   celsius,
   farenheit,
-  kelvin
+  kelvin;
+
+  String get displayString {
+    return switch (this) {
+      (.celsius) => "°C",
+      (.farenheit) => "°F",
+      (.kelvin) => "K",
+    };
+  }
 }
 
 enum SpeedUnit {
