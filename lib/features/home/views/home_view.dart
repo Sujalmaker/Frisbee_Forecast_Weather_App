@@ -1,6 +1,5 @@
 import 'dart:math' show pi, cos, sin;
 import 'package:flutter/material.dart';
-import 'package:frisbee_forecast/core/services/unit_conversion.dart';
 import 'package:provider/provider.dart';
 
 import '../../../locator.dart';
@@ -8,6 +7,7 @@ import '../../../core/repositories/weather_repositories.dart';
 import '../../settings/services/settings_service.dart';
 import '../view_models/home_view_model.dart';
 import '../models/home_summary.dart';
+import '../../../core/services/unit_conversion.dart';
 
 class HomeView extends StatelessWidget {
   const HomeView({
@@ -191,7 +191,7 @@ class _HomeViewContent extends StatelessWidget {
                                       width: double.infinity,
                                       child: CustomPaint(
                                         painter: _GraphPainter(
-                                          values: activeWind.map((speed) => UnitConversion.convertSpeed(speed.toDouble(), settings).toInt()).toList(),
+                                          values: activeWind.map((speed) => UnitConversion.convertSpeed(speed.toDouble(), settings).round()).toList(),
                                           times: activeTimes,
                                         ),
                                       ),
@@ -238,56 +238,57 @@ class _HomeViewContent extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: _GlassCard(
-                              gradient: const LinearGradient(colors: [Color(0xFF5B4265), Color(0xFF3D2D44)]),
-                              padding: const EdgeInsets.all(20),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: const [Icon(Icons.wb_sunny, color: Colors.white70, size: 18), SizedBox(width: 8), Text('UV Index', style: headerStyle)]
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text('${data.uvIndex}', style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold)),
-                                  Text(_getUvDescription(data.uvIndex), style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14, fontWeight: FontWeight.w500)),
-                                  
-                                  const Spacer(), 
-                                  LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      double uvPercent = (data.uvIndex / 11.0).clamp(0.0, 1.0);
-                                      return Stack(
-                                        clipBehavior: Clip.none,
-                                        children: [
-                                          Container(
-                                            height: 6,
-                                            width: double.infinity,
-                                            decoration: BoxDecoration(
-                                              borderRadius: BorderRadius.circular(3),
-                                              gradient: const LinearGradient(
-                                                colors: [Colors.green, Colors.yellow, Colors.orange, Colors.red, Colors.purple],
+                          if (settings.enableUVWidget)
+                            Expanded(
+                              child: _GlassCard(
+                                gradient: const LinearGradient(colors: [Color(0xFF5B4265), Color(0xFF3D2D44)]),
+                                padding: const EdgeInsets.all(20),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: const [Icon(Icons.wb_sunny, color: Colors.white70, size: 18), SizedBox(width: 8), Text('UV Index', style: headerStyle)]
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text('${data.uvIndex}', style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold)),
+                                    Text(_getUvDescription(data.uvIndex), style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14, fontWeight: FontWeight.w500)),
+                                    
+                                    const Spacer(), 
+                                    LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        double uvPercent = (data.uvIndex / 11.0).clamp(0.0, 1.0);
+                                        return Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            Container(
+                                              height: 6,
+                                              width: double.infinity,
+                                              decoration: BoxDecoration(
+                                                borderRadius: BorderRadius.circular(3),
+                                                gradient: const LinearGradient(
+                                                  colors: [Colors.green, Colors.yellow, Colors.orange, Colors.red, Colors.purple],
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                          Positioned(
-                                            left: constraints.maxWidth * uvPercent - 4,
-                                            top: -3,
-                                            child: Container(
-                                              width: 8, height: 12,
-                                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.black26, width: 1)),
-                                            ),
-                                          )
-                                        ],
-                                      );
-                                    },
-                                  ),
-                                ],
+                                            Positioned(
+                                              left: constraints.maxWidth * uvPercent - 4,
+                                              top: -3,
+                                              child: Container(
+                                                width: 8, height: 12,
+                                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.black26, width: 1)),
+                                              ),
+                                            )
+                                          ],
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 16),
+                          if (settings.enableUVWidget) const SizedBox(width: 16),
                           
                           Expanded(
                             child: _GlassCard(

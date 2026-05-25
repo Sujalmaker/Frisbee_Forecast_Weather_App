@@ -135,8 +135,9 @@ class BasicSettings extends StatelessWidget {
                 SettingsContainerWidget(
                   text: "Pollen count",
                   control: Switch(
-                    value: state.enablePollenWidget,
-                    onChanged: settingsService.togglePollenWidget,
+                    value: false,
+                    onChanged: null, // disable pollen widget toggle since its not implemented
+                    inactiveThumbColor: theme.colorScheme.surfaceContainer,
                   ),
                 ),
                 SettingsContainerWidget(
