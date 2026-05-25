@@ -115,17 +115,17 @@ class _HomeViewContent extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 20),
                             child: Text(viewModel.showSevenDay ? '7-Day Outlook' : '24-Hour Forecast', style: headerStyle),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           SizedBox(
-                            height: 220, 
+                            height: 165,
                             child: ListView.builder(
                               scrollDirection: Axis.horizontal,
                               physics: const BouncingScrollPhysics(),
-                              padding: const EdgeInsets.symmetric(horizontal: 8), 
+                              padding: const EdgeInsets.only(left: 20, right: 8),
                               itemCount: activeForecast.length,
                               itemBuilder: (context, index) {
                                 return SizedBox(
-                                  width: (screenWidth - 40) / 5.2, 
+                                  width: (screenWidth - 40) / 4.5,
                                   child: _ForecastItem(forecast: activeForecast[index]),
                                 );
                               },
@@ -140,61 +140,60 @@ class _HomeViewContent extends StatelessWidget {
                     // WIND CARD
                     _GlassCard(
                       gradient: const LinearGradient(colors: [Color(0xFF40383D), Color(0xFF4A4345)]),
-                      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 0),
+                      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
                       child: SizedBox(
-                        height: 290, 
+                        height: 220,
                         child: Row(
                           children: [
                             Expanded(
                               flex: 4,
                               child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: const [Icon(Icons.air, color: Colors.white, size: 16), SizedBox(width: 6), Text('Wind', style: headerStyle)],
                                   ),
-                                  const SizedBox(height: 24),
+                                  const SizedBox(height: 12),
                                   SizedBox(
-                                    width: 150, height: 150,
+                                    width: 120, height: 120,
                                     child: Stack(
                                       alignment: Alignment.center,
                                       children: [
-                                        CustomPaint(size: const Size(150, 150), painter: _CompassPainter()),
+                                        CustomPaint(size: const Size(120, 120), painter: _CompassPainter()),
                                         Transform.rotate(
-                                          angle: _getWindAngle(data.windDirection) + pi, 
-                                          child: const Icon(Icons.navigation, color: Colors.white, size: 56), 
+                                          angle: _getWindAngle(data.windDirection) + pi,
+                                          child: const Icon(Icons.navigation, color: Colors.white, size: 44),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const Spacer(), 
+                                  const SizedBox(height: 12),
                                   Text(data.windDirection, style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 16)),
-                                  Text('${data.windSpeed} mph High', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12, fontWeight: FontWeight.w500)),
+                                  Text('${data.windSpeed} mph', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12, fontWeight: FontWeight.w500)),
                                 ],
                               ),
                             ),
-                            Container(width: 1, color: Colors.white.withValues(alpha: 0.15)),
+                            const SizedBox(width: 20),
                             Expanded(
                               flex: 6,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                child: Column(
-                                  children: [
-                                    Text(viewModel.showSevenDay ? 'Daily Max Wind' : 'Hourly Forecast', style: headerStyle),
-                                    const SizedBox(height: 16),
-                                    Expanded( 
-                                      child: SizedBox(
-                                        width: double.infinity,
-                                        child: CustomPaint(
-                                          painter: _GraphPainter(
-                                            values: activeWind,
-                                            times: activeTimes, 
-                                          ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(viewModel.showSevenDay ? 'Daily Max Wind' : 'Hourly Forecast', style: headerStyle),
+                                  const SizedBox(height: 12),
+                                  Expanded(
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      child: CustomPaint(
+                                        painter: _GraphPainter(
+                                          values: activeWind,
+                                          times: activeTimes,
                                         ),
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -231,7 +230,7 @@ class _HomeViewContent extends StatelessWidget {
 
                     // UV & HUMIDITY ROW
                     SizedBox(
-                      height: 185, 
+                      height: 185,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -354,6 +353,7 @@ class _HomeViewContent extends StatelessWidget {
   }
 }
 
+
 // PRIVATE WIDGETS
 
 class _GlassCard extends StatelessWidget {
@@ -412,13 +412,13 @@ class _ForecastItem extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(forecast.time, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-        const SizedBox(height: 12),
-        Icon(icon, color: iconColor, size: 96), 
-        const SizedBox(height: 16),
-        Text('${forecast.temperature}°', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 4),
-        Text('${forecast.rainChance}%', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(forecast.time, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+        const SizedBox(height: 6),
+        Icon(icon, color: iconColor, size: 48),
+        const SizedBox(height: 6),
+        Text('${forecast.temperature}°', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 2),
+        Text('${forecast.rainChance}%', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 11, fontWeight: FontWeight.w600)),
       ],
     );
   }
@@ -467,7 +467,7 @@ class _CompassPainter extends CustomPainter {
     }
 
     // NESW labels — placed just inside the tick ring
-    const labelRadius = 52.0;
+    final labelRadius = size.width / 2 - 16;
     const labels = ['N', 'E', 'S', 'W'];
     const angles = [-pi / 2, 0.0, pi / 2, pi];
     for (int i = 0; i < 4; i++) {
@@ -499,55 +499,79 @@ class _GraphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (values.isEmpty) return; 
-    
-    const double leftLabelOffset = 24.0;
-    const double bottomLabelOffset = 20.0;
+    if (values.isEmpty) return;
+
+    const double leftLabelOffset = 22.0;
+    const double bottomLabelOffset = 18.0;
     final graphWidth = size.width - leftLabelOffset;
     final graphHeight = size.height - bottomLabelOffset;
-    final gridPaint = Paint()..color = Colors.white24..strokeWidth = 1..style = PaintingStyle.stroke;
-    final textStyle = TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 9);
 
-    int maxWind = values.reduce((curr, next) => curr > next ? curr : next);
-    int maxScale = maxWind <= 15 ? 15 : ((maxWind + 9) ~/ 10) * 10; 
-    
-    for (int i = 0; i <= 5; i++) {
-      final yVal = maxScale - (i * (maxScale ~/ 5));
-      final dy = (i / 5) * graphHeight;
+    final textStyle = TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 9);
+
+    int maxWind = values.reduce((a, b) => a > b ? a : b);
+    int maxScale = maxWind <= 15 ? 15 : ((maxWind + 9) ~/ 10) * 10;
+
+    // Y-axis labels only — no grid lines
+    for (int i = 0; i <= 3; i++) {
+      final yVal = maxScale - (i * (maxScale ~/ 3));
+      final dy = (i / 3) * graphHeight;
       final tp = TextPainter(text: TextSpan(text: '$yVal', style: textStyle), textDirection: TextDirection.ltr)..layout();
-      tp.paint(canvas, Offset(leftLabelOffset - tp.width - 6, dy - tp.height / 2));
-      double startX = leftLabelOffset;
-      while (startX < size.width) {
-        canvas.drawLine(Offset(startX, dy), Offset(startX + 4, dy), gridPaint);
-        startX += 8;
-      }
+      tp.paint(canvas, Offset(leftLabelOffset - tp.width - 4, dy - tp.height / 2));
     }
 
-    int dataPoints = values.length - 1; 
-    if (dataPoints <= 0) return; 
-    
-    int labelInterval = dataPoints >= 12 ? 3 : 1; 
+    int dataPoints = values.length - 1;
+    if (dataPoints <= 0) return;
 
+    // X-axis time labels
+    int labelInterval = dataPoints >= 12 ? 3 : 1;
     for (int i = labelInterval; i <= dataPoints; i += labelInterval) {
       final dx = leftLabelOffset + (i / dataPoints) * graphWidth;
-      double startY = 0;
-      while (startY < graphHeight) {
-        canvas.drawLine(Offset(dx, startY), Offset(dx, startY + 4), gridPaint);
-        startY += 8;
-      }
-      String timeLabel = (times.length > i) ? times[i] : ''; 
-      final tp = TextPainter(text: TextSpan(text: timeLabel, style: textStyle), textDirection: TextDirection.ltr)..layout();
-      tp.paint(canvas, Offset(dx - tp.width / 2, graphHeight + 6));
+      final label = times.length > i ? times[i] : '';
+      final tp = TextPainter(text: TextSpan(text: label, style: textStyle), textDirection: TextDirection.ltr)..layout();
+      tp.paint(canvas, Offset(dx - tp.width / 2, graphHeight + 4));
     }
 
-    final path = Path();
+    // Build the line path
+    final linePath = Path();
+    final points = <Offset>[];
     for (int i = 0; i < values.length; i++) {
-      final x = leftLabelOffset + (i / (values.length - 1)) * graphWidth;
+      final x = leftLabelOffset + (i / dataPoints) * graphWidth;
       final y = graphHeight - ((values[i] / maxScale) * graphHeight);
-      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+      points.add(Offset(x, y));
+      i == 0 ? linePath.moveTo(x, y) : linePath.lineTo(x, y);
     }
-    canvas.drawPath(path, Paint()..color = const Color(0xFFA9D8DB)..strokeWidth = 2.0..style = PaintingStyle.stroke);
+
+    // Filled area under the line with vertical gradient
+    final fillPath = Path()..addPath(linePath, Offset.zero)
+      ..lineTo(points.last.dx, graphHeight)
+      ..lineTo(points.first.dx, graphHeight)
+      ..close();
+
+    canvas.drawPath(
+      fillPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFFA9D8DB).withValues(alpha: 0.35),
+            const Color(0xFFA9D8DB).withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, graphHeight)),
+    );
+
+    // Line on top
+    canvas.drawPath(
+      linePath,
+      Paint()
+        ..color = const Color(0xFFA9D8DB)
+        ..strokeWidth = 2.0
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
   }
+
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
