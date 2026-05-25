@@ -118,11 +118,18 @@ class CalendarView extends StatelessWidget {
                                             Text(dateDisplay, style: const TextStyle(fontWeight: FontWeight.bold)),
                                             const SizedBox(width: 12),
                                             Text(timeDisplay, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                            const SizedBox(width: 12),
-                                            Text(event.location),
                                           ],
                                         ),
-                                        const SizedBox(height: 12),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          event.location,
+                                          style: TextStyle(
+                                            color: Colors.white.withValues(alpha: 0.65),
+                                            fontSize: 13,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 10),
                                         Row(
                                           children: [
                                             Icon(weatherIcon, color: weatherIconColor, size: 36),
