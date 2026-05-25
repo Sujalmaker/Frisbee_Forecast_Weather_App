@@ -34,7 +34,7 @@ class CalendarView extends StatelessWidget {
               final settings = settingsService.state;
               final state = viewModel.state;
 
-              return Center(
+              return SingleChildScrollView(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(
