@@ -17,12 +17,14 @@ class MapView extends StatefulWidget {
     required this.settingsService,
     required this.weatherService,
     required this.calendarViewModel,
+    required this.onEventCreated,
     super.key,
   });
 
   final SettingsService settingsService;
   final WeatherService weatherService;
   final CalendarViewModel calendarViewModel;
+  final VoidCallback onEventCreated;
 
   @override
   State<MapView> createState() => _MapViewState();
@@ -87,6 +89,7 @@ class _MapViewState extends State<MapView> {
     );
     if (event != null) {
       widget.calendarViewModel.addEvent(event);
+      widget.onEventCreated();
     }
   }
 
