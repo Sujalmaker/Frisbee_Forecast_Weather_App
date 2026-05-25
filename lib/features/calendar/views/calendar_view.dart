@@ -7,8 +7,8 @@ import '../view_models/calendar_view_model.dart';
 import 'new_event_view.dart';
 
 
-import 'package:flutter/material.dart';
 import '../models/calendar_event.dart';
+import '../../../core/services/unit_conversion.dart';
 
 class CalendarView extends StatelessWidget {
   // Accept the ViewModel through the constructor
@@ -126,7 +126,7 @@ class CalendarView extends StatelessWidget {
                                         children: [
                                           Icon(weatherIcon, color: weatherIconColor, size: 36),
                                           const SizedBox(width: 12),
-                                          Text('$weatherLabel\n${parsedTemp != null ? '${parsedTemp.toStringAsFixed(0)}°' : '--'}'),
+                                          Text('$weatherLabel\n${parsedTemp != null ? UnitConversion.getTemperatureString(parsedTemp, settings) : '--'}'),
                                           const SizedBox(width: 24),
                                           Text(
                                             '${precip != null ? '${precip.toStringAsFixed(0)}%' : '--'} Rain\nUV ${uv != null ? uv.toStringAsFixed(1) : '--'}',

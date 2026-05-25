@@ -5,8 +5,7 @@ class UnitConversion {
     // return 10000;
     return switch (settings.temperatureUnit) {
       (.celsius) => temperatureC,
-      (.farenheit) => temperatureC * (9/5) + 32,
-      (.kelvin) => temperatureC + 273.15
+      (.farenheit) => temperatureC * (9/5) + 32
     };
   }
 
@@ -18,10 +17,10 @@ class UnitConversion {
   }
 
   static String getTemperatureString(double temperatureC, SettingsState settings) {
-    return "${convertTemperature(temperatureC, settings).toInt()}${settings.temperatureUnit.displayString}";
+    return "${convertTemperature(temperatureC, settings).toStringAsFixed(0)}${settings.temperatureUnit.displayString}";
   }
 
   static String getSpeedString(double speedMph, SettingsState settings) {
-    return "${convertSpeed(speedMph, settings).toInt()} ${settings.speedUnit.name}";
+    return "${convertSpeed(speedMph, settings).toStringAsFixed(0)} ${settings.speedUnit.name}";
   }
 }

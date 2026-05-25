@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/services/weather_service.dart';
+import '../../settings/models/settings_state.dart';
 import '../../settings/services/settings_service.dart';
 import '../models/map_state.dart';
 import '../view_models/map_view_model.dart';
@@ -23,7 +24,7 @@ class MapView extends StatefulWidget {
   State<MapView> createState() => _MapViewState();
 }
 
-class _MapViewState extends State<MapView> {
+class _MapViewState extends State<MapView> {  
   late final MapViewModel _viewModel;
   final _mapController = MapController();
 
@@ -93,6 +94,7 @@ class _MapViewState extends State<MapView> {
       builder: (context, _) {
         final state = _viewModel.state;
         final selected = state.selectedField;
+        final settings = widget.settingsService.state;
 
         return Stack(
           children: [
@@ -156,7 +158,7 @@ class _MapViewState extends State<MapView> {
                           }
                         },
                         child: _Badge(
-                          label: field.metricText(state.metric),
+                          label: field.metricText(state.metric, settings),
                           selected: isSelected,
                           scoreColor: _scoreColor(field.frisbeeScore),
                         ),
@@ -181,6 +183,7 @@ class _MapViewState extends State<MapView> {
                       selected: selected,
                       totalCount: state.fields.length,
                       metric: state.metric,
+                      settings: settings
                     ),
                   ),
 
@@ -354,11 +357,13 @@ class _InfoPanel extends StatelessWidget {
     required this.selected,
     required this.totalCount,
     required this.metric,
+    required this.settings
   });
 
   final PlayingField? selected;
   final int totalCount;
   final MapMetric metric;
+  final SettingsState settings;
 
   @override
   Widget build(BuildContext context) {
@@ -373,6 +378,7 @@ class _InfoPanel extends StatelessWidget {
           : _FieldPanel(
               field: selected!,
               metric: metric,
+              settings: settings,
               key: ValueKey(selected!.id),
             ),
     );
@@ -431,10 +437,11 @@ class _DefaultPanel extends StatelessWidget {
 }
 
 class _FieldPanel extends StatelessWidget {
-  const _FieldPanel({required this.field, required this.metric, super.key});
+  const _FieldPanel({required this.field, required this.metric, required this.settings, super.key});
 
   final PlayingField field;
   final MapMetric metric;
+  final SettingsState settings;
 
   @override
   Widget build(BuildContext context) {
@@ -472,7 +479,7 @@ class _FieldPanel extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  field.metricText(metric),
+                  field.metricText(metric, settings),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,

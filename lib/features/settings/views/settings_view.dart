@@ -90,7 +90,6 @@ class BasicSettings extends StatelessWidget {
                     entries: [
                       DropdownMenuEntry(value: .celsius, label: "°C"),
                       DropdownMenuEntry(value: .farenheit, label: "°F"),
-                      DropdownMenuEntry(value: .kelvin, label: "K")
                     ],
                     selectedValue: state.temperatureUnit,
                     onSelected: (value) {
