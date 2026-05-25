@@ -1,40 +1,66 @@
-import 'package:flutter/foundation.dart'; // Needed for ChangeNotifier 
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/calendar_event.dart';
-//ChangeNotifier is like used to encapsulate a list and tell the user everytime something is added or removed from the list.
 import '../models/calendar_state.dart';
 import '../../map/repositories/field_repository.dart';
 import '../../../core/services/weather_service.dart';
 import '../../../locator.dart';
 
 class CalendarViewModel extends ChangeNotifier {
+  static const _storageKey = 'calendar_events';
+
   CalendarState _state = const CalendarState(events: []);
   CalendarState get state => _state;
 
   final WeatherService _weatherService = locator<WeatherService>();
 
-  /// refreshes the weather data for all items currently in the calendar view
+  CalendarViewModel() {
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey);
+    if (raw == null) return;
+
+    try {
+      final list = (jsonDecode(raw) as List)
+          .cast<Map<String, dynamic>>()
+          .map(CalendarEvent.fromJson)
+          .toList();
+      _state = CalendarState(events: list);
+      notifyListeners();
+      refreshAllEventWeather();
+    } catch (e) {
+      debugPrint('CalendarViewModel: failed to load saved events: $e');
+    }
+  }
+
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(_state.events.map((e) => e.toJson()).toList());
+    await prefs.setString(_storageKey, encoded);
+  }
+
   Future<void> refreshAllEventWeather() async {
-    // base case incase the there are no events
     if (_state.events.isEmpty) return;
 
-    // Create a new modifiable copy of the current events list
     List<CalendarEvent> updatedList = List<CalendarEvent>.from(_state.events);
     bool didAnyDataChange = false;
 
     for (int i = 0; i < updatedList.length; i++) {
       final currentEvent = updatedList[i];
 
-      // Find the matching coordinates from the repository (thx for this repo) using the location name string
       final playingField = FieldRepository.findByName(currentEvent.location);
       if (playingField == null) continue;
 
       try {
-        // Fetch the weather metrics (service automatically handles the 15-min cache decision!)
         final freshWeather = await _weatherService.fetch(playingField.lat, playingField.lng);
 
-        // since properties are final, generate a brand new CalendarEvent instance
-        // to swap out the old data slot completely
         updatedList[i] = CalendarEvent(
           location: currentEvent.location,
           date: currentEvent.date,
@@ -47,32 +73,28 @@ class CalendarViewModel extends ChangeNotifier {
 
         didAnyDataChange = true;
       } catch (e) {
-        debugPrint('Failed to safely pull weather for ${currentEvent.location}: $e');
+        debugPrint('Failed to pull weather for ${currentEvent.location}: $e');
       }
     }
 
-    // 4. If any data updated, push the new list to your state track and notify the UI
     if (didAnyDataChange) {
       _state = CalendarState(events: updatedList);
-      // will tell all things that this hasbeen updated.
       notifyListeners();
     }
   }
-
-
-
 
   void addEvent(CalendarEvent newEvent) {
     final updatedList = List<CalendarEvent>.from(_state.events)..add(newEvent);
     _state = CalendarState(events: updatedList);
     notifyListeners();
-    // Fetch real weather immediately so the new event isn't shown with placeholder data
+    _save();
     refreshAllEventWeather();
   }
 
-  void removeEvent(int index){
+  void removeEvent(int index) {
     final updatedList = List<CalendarEvent>.from(_state.events)..removeAt(index);
     _state = CalendarState(events: updatedList);
     notifyListeners();
+    _save();
   }
 }

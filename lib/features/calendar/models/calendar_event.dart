@@ -19,6 +19,32 @@ class CalendarEvent {
     this.uvIndex,
   });
 
+  factory CalendarEvent.fromJson(Map<String, dynamic> json) {
+    return CalendarEvent(
+      location: json['location'] as String,
+      date: DateTime.parse(json['date'] as String),
+      time: TimeOfDay(
+        hour: json['timeHour'] as int,
+        minute: json['timeMinute'] as int,
+      ),
+      temperature: (json['temperature'] as num?)?.toDouble(),
+      windDirectionDegrees: (json['windDirectionDegrees'] as num?)?.toDouble(),
+      precipitationProbabilityPct: (json['precipitationProbabilityPct'] as num?)?.toDouble(),
+      uvIndex: (json['uvIndex'] as num?)?.toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'location': location,
+    'date': date.toIso8601String(),
+    'timeHour': time.hour,
+    'timeMinute': time.minute,
+    'temperature': temperature,
+    'windDirectionDegrees': windDirectionDegrees,
+    'precipitationProbabilityPct': precipitationProbabilityPct,
+    'uvIndex': uvIndex,
+  };
+
   CalendarEvent copyWith({
     String? location,
     DateTime? date,
