@@ -166,7 +166,7 @@ class _HomeViewContent extends StatelessWidget {
                                       children: [
                                         CustomPaint(size: const Size(120, 120), painter: _CompassPainter()),
                                         Transform.rotate(
-                                          angle: _getWindAngle(data.windDirection) + pi,
+                                          angle: _getWindAngle(data.windDirection),
                                           child: const Icon(Icons.navigation, color: Colors.white, size: 44),
                                         ),
                                       ],
