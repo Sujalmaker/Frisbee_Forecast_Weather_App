@@ -77,9 +77,22 @@ class CalendarView extends StatelessWidget {
                           String formattedMinute = event.time.minute.toString().padLeft(2, '0');
                           String timeDisplay = "$formattedHour:$formattedMinute";
 
-                          // 3. Safely convert string variables to double layout values for presentation metrics
-                          double parsedTemp = event.temperature;
-                          double parsedWindDegrees = event.windDirectionDegrees;
+                          final double? parsedTemp = event.temperature;
+                          final double? parsedWindDegrees = event.windDirectionDegrees;
+                          final double? precip = event.precipitationProbabilityPct;
+                          final double? uv = event.uvIndex;
+
+                          final String weatherLabel = precip == null
+                              ? '--'
+                              : precip < 20 ? 'Clear' : precip < 50 ? 'Cloudy' : 'Rainy';
+                          final IconData weatherIcon = precip == null || precip < 20
+                              ? Icons.wb_sunny_outlined
+                              : precip < 50
+                                  ? Icons.cloud_outlined
+                                  : Icons.cloudy_snowing;
+                          final Color weatherIconColor = precip == null || precip < 20
+                              ? Colors.orange
+                              : Colors.white70;
 
                           return Container(
                             margin: const EdgeInsets.only(bottom: 12.0),
@@ -109,11 +122,13 @@ class CalendarView extends StatelessWidget {
                                       const SizedBox(height: 12),
                                       Row(
                                         children: [
-                                          const Icon(Icons.wb_sunny_outlined, color: Colors.orange, size: 36),
+                                          Icon(weatherIcon, color: weatherIconColor, size: 36),
                                           const SizedBox(width: 12),
-                                          Text('Sunny\n${parsedTemp.toStringAsFixed(0)}°'),
+                                          Text('$weatherLabel\n${parsedTemp != null ? '${parsedTemp.toStringAsFixed(0)}°' : '--'}'),
                                           const SizedBox(width: 24),
-                                          const Text('5% Precipitation\nMedium UV'), // Trimmed Pollen entry completely
+                                          Text(
+                                            '${precip != null ? '${precip.toStringAsFixed(0)}%' : '--'} Rain\nUV ${uv != null ? uv.toStringAsFixed(1) : '--'}',
+                                          ),
                                         ],
                                       ),
                                     ],
@@ -129,7 +144,7 @@ class CalendarView extends StatelessWidget {
                                         const Icon(Icons.explore_outlined, size: 48, color: Colors.white70), // Compass base dial
                                         // Rotate the arrow icon dynamically based on the parsed wind text value!
                                         Transform.rotate(
-                                          angle: parsedWindDegrees * (3.141592653589793 / 180), // Converts degrees to radians
+                                          angle: (parsedWindDegrees ?? 0) * (3.141592653589793 / 180),
                                           child: const Icon(Icons.navigation, size: 24, color: Colors.white),
                                         ),
                                       ],
@@ -168,7 +183,7 @@ class CalendarView extends StatelessWidget {
             context,
             MaterialPageRoute(
               // Replace 'YourInputPageClassName' with the exact class name of your inputs screen view
-              builder: (context) => const NewEventView(),
+              builder: (context) => NewEventView(settingsService: settingsService),
             ),
           );
 

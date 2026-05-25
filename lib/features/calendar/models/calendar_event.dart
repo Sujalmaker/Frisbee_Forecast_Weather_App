@@ -4,15 +4,19 @@ class CalendarEvent {
   final String location;
   final DateTime date;
   final TimeOfDay time;
-  final double temperature;
-  final double windDirectionDegrees; // e.g., 45.0 for North-East, 90.0 for East
+  final double? temperature;
+  final double? windDirectionDegrees;
+  final double? precipitationProbabilityPct;
+  final double? uvIndex;
 
   const CalendarEvent({
     required this.location,
     required this.date,
     required this.time,
-    required this.temperature,
-    required this.windDirectionDegrees,
+    this.temperature,
+    this.windDirectionDegrees,
+    this.precipitationProbabilityPct,
+    this.uvIndex,
   });
 
   CalendarEvent copyWith({
@@ -21,6 +25,8 @@ class CalendarEvent {
     TimeOfDay? time,
     double? temperature,
     double? windDirectionDegrees,
+    double? precipitationProbabilityPct,
+    double? uvIndex,
   }) {
     return CalendarEvent(
       location: location ?? this.location,
@@ -28,6 +34,8 @@ class CalendarEvent {
       time: time ?? this.time,
       temperature: temperature ?? this.temperature,
       windDirectionDegrees: windDirectionDegrees ?? this.windDirectionDegrees,
+      precipitationProbabilityPct: precipitationProbabilityPct ?? this.precipitationProbabilityPct,
+      uvIndex: uvIndex ?? this.uvIndex,
     );
   }
 }

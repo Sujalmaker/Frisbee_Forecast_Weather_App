@@ -5,9 +5,12 @@ import 'location_picker.dart';
 import 'bar_score_chart.dart';
 import 'time_picker.dart';
 import '../models/calendar_event.dart';
+import '../../settings/services/settings_service.dart';
 
 class NewEventView extends StatefulWidget {
-  const NewEventView({super.key});
+  const NewEventView({super.key, required this.settingsService});
+
+  final SettingsService settingsService;
 
   @override
   State<NewEventView> createState() => _NewEventViewState();
@@ -24,8 +27,6 @@ class _NewEventViewState extends State<NewEventView> {
       location: 'Jesus Green',
       date: DateTime.now(),
       time: const TimeOfDay(hour: 8, minute: 0),
-      temperature: 18.0,          // Default baseline mock value
-      windDirectionDegrees: 180.0 // Default baseline mock value
     );
   }
 
@@ -105,10 +106,11 @@ class _NewEventViewState extends State<NewEventView> {
                     const SizedBox(height: 12), 
                     
                     BarScoreChart(
-                      selectedDate: _currentEvent.date, 
+                      selectedDate: _currentEvent.date,
                       selectedTime: _currentEvent.time,
                       selectedLocation: _currentEvent.location,
-                    ), 
+                      settingsService: widget.settingsService,
+                    ),
                     
                     const SizedBox(height: 24),
                     TimePickerWidget(

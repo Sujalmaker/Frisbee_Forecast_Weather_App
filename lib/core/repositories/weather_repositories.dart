@@ -18,10 +18,11 @@ class WeatherRepository {
         queryParameters: {
           'latitude': _cambridgeLat.toString(),
           'longitude': _cambridgeLong.toString(),
-          'current': 'temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,uv_index,relative_humidity_2m',
+          'current': 'temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,uv_index,relative_humidity_2m,is_day',
           'hourly': 'temperature_2m,precipitation_probability,weather_code,wind_speed_10m',
           'daily': 'temperature_2m_max,precipitation_probability_max,weather_code,wind_speed_10m_max',
           'wind_speed_unit': 'mph',
+          'timezone': 'Europe/London',
         },
       );
 
@@ -80,7 +81,13 @@ class WeatherRepository {
 
     // Return full summary
     final currentWindSpeed = (current['wind_speed_10m'] as num).round();
-    final scoreData = _calculateFrisbeeScore(currentWindSpeed, upcomingForecast.first.rainChance);
+    final scoreData = _calculateFrisbeeScore(
+      windMph: (current['wind_speed_10m'] as num).toDouble(),
+      rainChancePct: upcomingForecast.first.rainChance.toDouble(),
+      tempC: (current['temperature_2m'] as num).toDouble(),
+      uvIndex: (current['uv_index'] as num).toDouble(),
+      isDay: current['is_day'] == 1,
+    );
 
     return HomeSummary(
       temperature: (current['temperature_2m'] as num).round(),
@@ -106,25 +113,63 @@ class WeatherRepository {
 
   // HELPER METHODS
 
-  /// Calculates FrisbeeScore
-  Map<String, dynamic> _calculateFrisbeeScore(int windMph, int rainChance) {
-    int score = 10;
-    
-    if (windMph > 20) score -= 5;
-    else if (windMph > 15) score -= 3;
-    else if (windMph > 10) score -= 1;
+  Map<String, dynamic> _calculateFrisbeeScore({
+    required double windMph,
+    required double rainChancePct,
+    required double tempC,
+    required double uvIndex,
+    required bool isDay,
+  }) {
+    if (!isDay) return {'score': 0, 'rating': 'Poor'};
 
-    if (rainChance > 80) score -= 4;
-    else if (rainChance > 50) score -= 2;
+    double windScore = _windScore(windMph);
+    double rainScore = _rainScore(rainChancePct);
+    double tempScore = _tempScore(tempC);
+    double uvScore   = _uvScore(uvIndex);
 
-    if (score < 1) score = 1;
+    // Fixed base weights: wind and rain matter most for frisbee
+    double raw = windScore * 0.35 + rainScore * 0.35 + tempScore * 0.20 + uvScore * 0.10;
+    int score = raw.round().clamp(0, 10);
 
-    String rating = 'Excellent';
-    if (score <= 3) rating = 'Poor';
-    else if (score <= 6) rating = 'Fair';
-    else if (score <= 8) rating = 'Good';
+    String rating;
+    if (score >= 8) rating = 'Excellent';
+    else if (score >= 6) rating = 'Good';
+    else if (score >= 4) rating = 'Fair';
+    else rating = 'Poor';
 
     return {'score': score, 'rating': rating};
+  }
+
+  double _windScore(double mph) {
+    if (mph <= 3)  return 7.0;
+    if (mph <= 12) return 10.0;
+    if (mph <= 18) return 6.0;
+    if (mph <= 24) return 3.0;
+    return 0.0;
+  }
+
+  double _rainScore(double pct) {
+    if (pct <= 10) return 10.0;
+    if (pct <= 25) return 7.0;
+    if (pct <= 45) return 4.0;
+    if (pct <= 70) return 1.0;
+    return 0.0;
+  }
+
+  double _tempScore(double c) {
+    if (c >= 16 && c <= 22) return 10.0;
+    if ((c >= 12 && c < 16) || (c > 22 && c <= 27)) return 8.0;
+    if ((c >= 7  && c < 12) || (c > 27 && c <= 31)) return 5.0;
+    if ((c >= 2  && c <  7) || (c > 31 && c <= 36)) return 2.0;
+    return 0.0;
+  }
+
+  double _uvScore(double uv) {
+    if (uv <= 3)  return 10.0;
+    if (uv <= 6)  return 8.0;
+    if (uv <= 8)  return 5.0;
+    if (uv <= 10) return 2.0;
+    return 0.0;
   }
 
   /// Converts wind to tips

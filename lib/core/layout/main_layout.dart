@@ -7,8 +7,7 @@ import '../../features/home/views/home_view.dart';
 import '../../features/map/views/map_view.dart';
 import '../../features/settings/services/settings_service.dart';
 import '../../features/settings/views/settings_view.dart';
-
-import '../../features/calendar/view_models/calendar_view_model.dart';
+import '../../locator.dart';
 
 class MainLayout extends StatefulWidget {
   const MainLayout({required this.settingsService, super.key});
@@ -23,27 +22,7 @@ class _MainLayoutState extends State<MainLayout> {
   int _currentIndex = 0;
 
   final CalendarViewModel _calendarViewModel = CalendarViewModel();
-  final WeatherService _weatherService = WeatherService();
-  late final List<Widget> _pages;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _pages = [
-      HomeView(settingsService: widget.settingsService),
-      MapView(
-        settingsService: widget.settingsService,
-        weatherService: _weatherService,
-      ),
-      CalendarView(
-        viewModel: _calendarViewModel,
-        settingsService: widget
-            .settingsService, // Passing it down to CalendarView if needed!
-      ),
-      SettingsView(settingsService: widget.settingsService),
-    ];
-  }
+  final WeatherService _weatherService = locator<WeatherService>();
 
   static const _destinations = <NavigationDestination>[
     NavigationDestination(
